@@ -20,21 +20,25 @@ spec:
               protocol: TCP
             - port: "9000"
               protocol: TCP
-    # Allow intra-namespace traffic (MCP server pods calling back to platform API on 9000)
+    # Allow intra-namespace traffic (worker wait-for-migrations on 3000, MCP server callbacks on 3000/9000)
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: archestra
       toPorts:
         - ports:
+            - port: "3000"
+              protocol: TCP
             - port: "9000"
               protocol: TCP
-    # Allow Hermes Agent to call the LLM Proxy and MCP Gateway on 9000
+    # Allow Hermes Agent to call the LLM Proxy and MCP Gateway (Service 9000 targets pod port 3000)
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: hermes
             app.kubernetes.io/name: hermes-agent
       toPorts:
         - ports:
+            - port: "3000"
+              protocol: TCP
             - port: "9000"
               protocol: TCP
     # Allow VictoriaMetrics to scrape metrics

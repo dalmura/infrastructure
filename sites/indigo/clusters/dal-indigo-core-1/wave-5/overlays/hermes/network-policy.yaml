@@ -42,7 +42,7 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
-    # Allow connections to Archestra LLM Proxy & MCP Gateway
+    # Allow connections to Archestra LLM Proxy & MCP Gateway (Service 9000 targets pod port 3000)
     - toEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: archestra
@@ -50,6 +50,8 @@ spec:
             app.kubernetes.io/part-of: archestra
       toPorts:
         - ports:
+            - port: "3000"
+              protocol: TCP
             - port: "9000"
               protocol: TCP
     # Allow connections to the Obsidian MCP server
