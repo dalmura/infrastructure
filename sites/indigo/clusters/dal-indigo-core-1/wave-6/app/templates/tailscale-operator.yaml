@@ -10,7 +10,7 @@ spec:
   sources:
     - repoURL: https://pkgs.tailscale.com/helmcharts
       chart: tailscale-operator
-      targetRevision: 1.104.7
+      targetRevision: 1.106.4
       helm:
         valueFiles:
         - $values/sites/indigo/clusters/dal-indigo-core-1/wave-6/values/tailscale-operator/values.yaml
