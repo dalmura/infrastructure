@@ -18,7 +18,7 @@ spec:
         - ports:
             - port: "8000"
               protocol: TCP
-    # Public Grok/Tesla read/write instance on 8001 (writes scoped to Inbox/).
+    # Public read/write instance on 8001 writes scoped to `0. Inbox/`
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: traefik-public

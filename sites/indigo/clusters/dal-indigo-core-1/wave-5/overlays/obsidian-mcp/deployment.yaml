@@ -314,8 +314,8 @@ spec:
               subPath: mcp
             - name: tmp
               mountPath: /tmp
-        # Separate read/write instance for the public Grok/Tesla endpoint.
-        # Writes are scoped to Inbox/ only; destructive tool groups stay off.
+        # Separate read/write instance for the public endpoint
+        # Writes are scoped to `0. Inbox/` only
         - name: mcp-rw
           image: ghcr.io/ykoellmann/obsidian-mcp:2.1.2
           imagePullPolicy: IfNotPresent
@@ -335,7 +335,7 @@ spec:
             - name: READ_ONLY
               value: "false"
             - name: WRITE_PATHS
-              value: Inbox/
+              value: "0. Inbox/"
             - name: REQUIRE_WRITE_PRECONDITIONS
               value: "true"
             - name: DENY_READ_PATHS
