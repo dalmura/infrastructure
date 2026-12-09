@@ -3,7 +3,7 @@ fullnameOverride: hermes
 image:
   repository: nousresearch/hermes-agent
   # renovate: datasource=docker depName=nousresearch/hermes-agent
-  tag: v0.23.6
+  tag: v1.0.0
   pullPolicy: IfNotPresent
 
 replicaCount: 1
@@ -253,7 +253,7 @@ extraVolumeMounts:
 # transport, bearer token and CORS.
 extraContainers:
   - name: mcp-tasks
-    image: nousresearch/hermes-agent:v0.23.6
+    image: nousresearch/hermes-agent:v1.0.0
     imagePullPolicy: IfNotPresent
     command:
       - sh
