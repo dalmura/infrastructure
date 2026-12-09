@@ -74,6 +74,17 @@ config:
     deny:
       - "rm -rf /"
       - "curl.*\\|.*sh"
+  # Hermes v1.0.0 replaces the separate `hermes dashboard` s6 service with the
+  # gateway-served Webapp (`hermes webapp`). The gateway reads this block only
+  # at startup and binds it on its own listener; port 9119 is deliberately the
+  # old dashboard port so the Service, Ingress and Cilium policies are unchanged.
+  # Existing installs need the block merged into /opt/data/config.yaml once; see
+  # the Webapp section of INDIGO-CORE-1-APPS-WAVE-5-HERMES.md.
+  webapp:
+    enabled: true
+    host: 0.0.0.0
+    port: 9119
+    public_url: https://hermes.indigo.dalmura.cloud
 
 # Ignored when externalSecret.enabled is true; kept empty to satisfy schema.
 env: {}
@@ -81,11 +92,13 @@ env: {}
 extraEnv:
   - name: TZ
     value: Australia/Melbourne
-  # Dashboard OIDC: issuer and scopes here; the client ID is injected from hermes-env.
+  # Webapp OIDC: the gateway-served Webapp reuses the dashboard auth plugin and
+  # these HERMES_DASHBOARD_* env names. Issuer and scopes are here; the client
+  # ID and secret are injected from hermes-env.
   - name: HERMES_DASHBOARD_OIDC_ISSUER
     value: https://auth.indigo.dalmura.cloud/application/o/hermes/
   # offline_access is required for Authentik to issue a refresh token; without it the
-  # access-token cookie expires after the provider TTL (~5 min) and the dashboard
+  # access-token cookie expires after the provider TTL (~5 min) and the Webapp
   # bounces every user back through the login flow.
   - name: HERMES_DASHBOARD_OIDC_SCOPES
     value: openid profile email offline_access
@@ -181,19 +194,21 @@ persistence:
     helm.sh/resource-policy: keep
     argocd.argoproj.io/sync-options: Delete=false
 
+# Deprecated in Hermes v1.0.0. Leaving this off unsets HERMES_DASHBOARD, so the
+# image's s6 dashboard slot parks and the gateway is free to bind the Webapp
+# (config.webapp above) on the same port.
 dashboard:
-  enabled: true
-  publicUrl: https://hermes.indigo.dalmura.cloud
-  trustedProxies:
-    - 10.244.0.0/16
-  auth:
-    # Authentik provider is Confidential: the client ID and client secret are injected
-    # via ExternalSecret (HERMES_DASHBOARD_OIDC_CLIENT_ID / _CLIENT_SECRET).
-    provider: external
+  enabled: false
 
 service:
   enabled: true
-  port: 9119
+  # Keep the port the old dashboard used so the Service, Ingress and Cilium
+  # policies do not change; only the process listening on it moves. An explicit
+  # list replaces the chart's legacy dashboard-only port (and its port name).
+  ports:
+    - name: webapp
+      port: 9119
+      targetPort: 9119
 
 # Ingress is managed via overlay ingress.yaml for consistency with dal-indigo-core-1 patterns.
 ingress:
@@ -403,6 +418,16 @@ resources:
   requests:
     cpu: 250m
     memory: 1Gi
+
+# The chart only auto-adds a readiness probe while dashboard.enabled is true, so
+# the Webapp needs an explicit one. Without it Traefik can route to the pod
+# before the gateway binds 9119 and answer 502 during startup.
+probes:
+  readiness:
+    tcpSocket:
+      port: 9119
+    periodSeconds: 10
+    failureThreshold: 3
 
 deploymentAnnotations:
   reloader.stakater.com/auto: "true"

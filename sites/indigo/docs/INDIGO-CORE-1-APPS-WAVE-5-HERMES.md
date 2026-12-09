@@ -1,6 +1,6 @@
 # Wave 5 - Hermes Agent Setup & Action Plan
 
-This document outlines the setup steps required to initialize Authentik OIDC, Vault roles, policies, and secrets for [Hermes Agent](https://github.com/NousResearch/hermes-agent), routed through the in-cluster [Archestra](INDIGO-CORE-1-APPS-WAVE-5-ARCHESTRA.md) LLM gateway and reachable via Slack Socket Mode and the private web dashboard (`https://hermes.indigo.dalmura.cloud`).
+This document outlines the setup steps required to initialize Authentik OIDC, Vault roles, policies, and secrets for [Hermes Agent](https://github.com/NousResearch/hermes-agent), routed through the in-cluster [Archestra](INDIGO-CORE-1-APPS-WAVE-5-ARCHESTRA.md) LLM gateway and reachable via Slack Socket Mode and the private gateway-served Webapp (`https://hermes.indigo.dalmura.cloud`).
 
 We assume you've followed the steps at [`dal-indigo-core-1` Apps - Wave 5](INDIGO-CORE-1-APPS-WAVE-5.md), [`Application Authentication`](INDIGO-APPS-AUTH.md), and [`Archestra Setup`](INDIGO-CORE-1-APPS-WAVE-5-ARCHESTRA.md).
 
@@ -11,7 +11,7 @@ We assume you've followed the steps at [`dal-indigo-core-1` Apps - Wave 5](INDIG
 Log into [Authentik](https://auth.indigo.dalmura.cloud).
 
 > [!IMPORTANT]
-> Hermes Agent's built-in dashboard OIDC provider does not maintain its own email or group allowlist; any identity issued a token for the client can sign in and access the agent workspace. **Access control must be enforced in Authentik via group binding on the Application.**
+> Hermes Agent's built-in Webapp OIDC provider (the old dashboard's auth plugin, reused by `hermes webapp`) does not maintain its own email or group allowlist; any identity issued a token for the client can sign in and access the agent workspace. **Access control must be enforced in Authentik via group binding on the Application.**
 
 ### Step 1.1: Create OAuth2/OpenID Provider
 Navigate to **Applications** => **Providers** => **Create**:
@@ -23,7 +23,7 @@ Navigate to **Applications** => **Providers** => **Create**:
   ```text
   https://hermes.indigo.dalmura.cloud/auth/callback
   ```
-* **Scopes**: Ensure `openid`, `email`, `profile`, and `offline_access` are selected. Authentik (2024.2+) only issues a refresh token when the client requests `offline_access` **and** the provider includes the `offline_access` scope mapping; without both, the dashboard has no refresh token and sends users back through login every time the access token expires (Authentik's default is 5 minutes).
+* **Scopes**: Ensure `openid`, `email`, `profile`, and `offline_access` are selected. Authentik (2024.2+) only issues a refresh token when the client requests `offline_access` **and** the provider includes the `offline_access` scope mapping; without both, the Webapp has no refresh token and sends users back through login every time the access token expires (Authentik's default is 5 minutes).
 * **Subject mode**: `Based on the User's hashed ID` (default)
 * Note down the generated **Client ID** and **Client Secret** (the secret is shown once; store it in Vault in [Step 3](#3-store-application-secrets-in-vault)).
 
@@ -187,10 +187,73 @@ argocd app sync hermes
    kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n hermes \
      logs job/hermes-test --tail=-1
    ```
-3. **Verify Dashboard & Authentik SSO**:
+3. **Verify Webapp & Authentik SSO**:
    * Navigate to [https://hermes.indigo.dalmura.cloud/](https://hermes.indigo.dalmura.cloud/).
    * Confirm unauthenticated requests redirect to Authentik (`https://auth.indigo.dalmura.cloud/application/o/authorize/...`).
    * Confirm a member of the bound Authentik group can sign in and view sessions/status/logs, while a non-member is denied by Authentik.
+
+### 5.1 Migrating from the deprecated Web Dashboard (Hermes v1.0.0)
+
+Hermes v1.0.0 deprecates the separate `hermes dashboard` s6 service in favour
+of the gateway-served Webapp (`hermes webapp`). `hermes gateway migrate
+--backends --apply --dry-run` cannot move this deployment automatically because
+the dashboard is an s6 slot declared by the container image; it exits 6 and
+changes nothing.
+
+The repo now runs the Webapp instead:
+
+* `config.webapp` in `values/hermes/values.yaml` enables the gateway listener on
+  `0.0.0.0:9119` with `public_url: https://hermes.indigo.dalmura.cloud`.
+* `dashboard.enabled: false` unsets `HERMES_DASHBOARD`, so the image's s6
+  dashboard slot stays down.
+* `service.ports` keeps the `webapp` Service on 9119, and `probes.readiness`
+  keeps the readiness gate that the chart only renders while the dashboard is
+  enabled.
+* The Webapp reuses the `dashboard_auth/self_hosted` OIDC plugin, so the
+  existing `HERMES_DASHBOARD_OIDC_*` env/ExternalSecret values still apply.
+
+Because `bootstrap.overwrite` is `false`, the chart does not merge new
+`config.*` keys into an existing `/opt/data/config.yaml`. On an existing
+install, merge the Webapp block into the PVC **before** syncing this change, so
+the pod that rolls with `HERMES_DASHBOARD` unset starts with the Webapp already
+enabled:
+
+```bash
+kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n hermes exec deploy/hermes -- \
+  hermes config set webapp.enabled true
+kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n hermes exec deploy/hermes -- \
+  hermes config set webapp.host 0.0.0.0
+kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n hermes exec deploy/hermes -- \
+  hermes config set webapp.port 9119
+kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n hermes exec deploy/hermes -- \
+  hermes config set webapp.public_url https://hermes.indigo.dalmura.cloud
+```
+
+These write `/opt/data/config.yaml` in place and preserve runtime keys (plugins,
+skills, `gateway.profile_routes`, telemetry, ...). Do **not** use
+`bootstrap.overwrite: true` to apply them: that replaces the whole file and
+would drop that runtime state. The running gateway reads Webapp settings only at
+startup, so it is safe to set them before the rollout; the old dashboard keeps
+serving until the pod is replaced.
+
+Then sync `hermes` and verify:
+
+```bash
+kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n hermes exec deploy/hermes -- \
+  hermes webapp --status
+kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n hermes get deploy hermes \
+  -o jsonpath='{.status.readyReplicas}{"/"}{.status.replicas}{"\n"}'
+```
+
+`hermes webapp --status` should report the gateway serving `0.0.0.0:9119`.
+Browsing `https://hermes.indigo.dalmura.cloud/` should redirect through
+Authentik exactly as the dashboard did.
+
+To roll back, disable the Webapp in `/opt/data/config.yaml` (`hermes config set
+webapp.enabled false`), restore the old `dashboard:` block in values (`enabled:
+true`, `publicUrl`, `trustedProxies`, and `auth.provider: external`), then sync.
+Do not run both listeners on 9119 at once: the second one to start fails to
+bind.
 
 ---
 
@@ -213,7 +276,7 @@ config:
 * `trust: untrusted` makes every write-capable MCP tool call require approval through the standard approval surface, on top of `approvals.mode: manual`.
 * `skip_preflight: true` suppresses Hermes' fail-fast content-type probe, which a FastMCP endpoint fails on a bare `GET /mcp`.
 * Tools are not filtered here. Use `hermes mcp configure obsidian` after the first successful connection to pick a surface, then copy the resulting `tools.include` back into values.
-* As with any other `config.*` change, set `bootstrap.overwrite: true` for one sync, or edit `/opt/data/config.yaml` on the PVC, otherwise the running copy stays authoritative.
+* As with any other `config.*` change, merge it into `/opt/data/config.yaml` on the PVC (see [Step 5.1](#51-migrating-from-the-deprecated-web-dashboard-hermes-v100)) or set `bootstrap.overwrite: true` for one sync, otherwise the running copy stays authoritative.
 
 Verify registration:
 
@@ -424,7 +487,7 @@ curl -i "https://ha-hooks.indigo.dalmura.cloud/<uuid>/mcp" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
 ```
 
-`401` without the token, `421` on a Host mismatch, `404` when the router has not reloaded (restart the `traefik-public` Deployment after re-sealing). A `board_status` call should match what the dashboard's kanban board shows.
+`401` without the token, `421` on a Host mismatch, `404` when the router has not reloaded (restart the `traefik-public` Deployment after re-sealing). A `board_status` call should match what the Webapp's kanban board shows.
 
 Every `create_task` response carries a `notify` object. Confirm the subscription landed on a real card:
 
@@ -452,10 +515,10 @@ kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n hermes exec deploy/hermes 
 * **Shim change:** edit `overlays/hermes/configmap-hermes-tasks.yaml` and sync `hermes`; the sidecar restarts with the new ConfigMap.
 
 ## 9. Operations & Maintenance Notes
-* **Persistent Config (`bootstrap.overwrite`)**: The chart seeds `/opt/data/config.yaml` only on first boot (`bootstrap.overwrite: false`) so runtime changes made through the dashboard or CLI persist across restarts. If you later change `dashboard.publicUrl`, `dashboard.trustedProxies`, or `config.*` in `values/hermes/values.yaml`, temporarily set `bootstrap.overwrite: true` for one sync (or update `/opt/data/config.yaml` on the PVC), then revert `bootstrap.overwrite` to `false`.
+* **Persistent Config (`bootstrap.overwrite`)**: The chart seeds `/opt/data/config.yaml` only on first boot (`bootstrap.overwrite: false`) so runtime changes made through the Webapp or CLI persist across restarts. If you later change `config.*` in `values/hermes/values.yaml`, either merge the key into `/opt/data/config.yaml` on the PVC (for example with `hermes config set <key> <value>`) or temporarily set `bootstrap.overwrite: true` for one sync and revert it. Overwriting replaces the whole file, so it discards runtime-only keys (plugins, skills, `gateway.profile_routes`, telemetry); prefer the in-place merge. `config.webapp` is applied to existing installs with the one-time merge in [Step 5.1](#51-migrating-from-the-deprecated-web-dashboard-hermes-v100).
 * **Storage & Backups**: `/opt/data` (`HERMES_HOME`) uses a `10Gi` `cluster-regular` Longhorn block volume, which is covered by the `daily-default-backup` recurring S3 job and protected with `Delete=false` / `helm.sh/resource-policy: keep`.
 * **Volume Ownership**: The chart's normal entrypoint chowns `/opt/data` to uid/gid `10000` as root before dropping privileges, but the non-root `podSecurityContext` here prevents that and `fsGroup` only changes the group. A fresh Longhorn volume therefore leaves the directory owned by `root:10000`, and Hermes rejects it with `gateway inaccessible: unsafe_control_path (/opt/data is owned by uid 0, expected uid 10000 ...)`. The `fix-data-ownership` init container runs as root and chowns the volume root before the agent starts. This is expected and safe; do not remove it while `podSecurityContext.runAsUser` is non-root.
 * **Single Replica Only**: Hermes uses SQLite in WAL mode under `/opt/data`; keep `replicaCount: 1` with `Recreate` strategy.
 * **Confidential OIDC Client**: The Authentik provider is `Confidential`; Hermes sends `HERMES_DASHBOARD_OIDC_CLIENT_SECRET` to the token endpoint while still using PKCE. To rotate the secret, generate a new one on the Authentik provider, update `site/data/wave-5/hermes/config` in Vault, then force an ExternalSecret refresh (`kubectl -n hermes annotate externalsecret hermes-env force-sync="$(date +%s)" --overwrite`) and let Reloader restart the Deployment.
-* **Dashboard Sessions**: Hermes stores the ID token in the `hermes_session_at` cookie (Max-Age = the provider's token TTL) and only sets the `hermes_session_rt` cookie when the provider returns a refresh token. Authentik requires `offline_access` to be both requested in `HERMES_DASHBOARD_OIDC_SCOPES` and enabled on the provider's scope mappings; without it every access-token expiry (Authentik default: 5 minutes) forces a fresh login. Diagnose from `/opt/data/logs/dashboard-auth.log` on the PVC: after the first 5 minutes you should see `refresh_success` events, and no repeating `session_rejected` with `reason=no_cookie` (which means both cookies are absent, not merely expired). Adding the scope takes effect on the next rollout, but existing cookies carry no refresh token, so each user needs one fresh sign-in first.
+* **Webapp Sessions**: Hermes stores the ID token in the `hermes_session_at` cookie (Max-Age = the provider's token TTL) and only sets the `hermes_session_rt` cookie when the provider returns a refresh token. Authentik requires `offline_access` to be both requested in `HERMES_DASHBOARD_OIDC_SCOPES` and enabled on the provider's scope mappings; without it every access-token expiry (Authentik default: 5 minutes) forces a fresh login. Diagnose from `/opt/data/logs/dashboard-auth.log` on the PVC (the Webapp reuses the dashboard auth plugin and log): after the first 5 minutes you should see `refresh_success` events, and no repeating `session_rejected` with `reason=no_cookie` (which means both cookies are absent, not merely expired). Adding the scope takes effect on the next rollout, but existing cookies carry no refresh token, so each user needs one fresh sign-in first.
 * **Secret Layout**: Every key rendered under `externalSecret.data` must exist in `site/wave-5/hermes/config`; the chart injects the whole `hermes-env` Secret via `envFrom`, so new keys take effect after refresh and restart. That Secret is **not** visible to profile turns — profile-scoped code reads only `<profile home>/.env` (see [Step 7.3](#step-73-multiplexed-profiles-and-profile-secret-scope)). Credentials a single profile needs are seeded into its `.env` (`seed-house-manager-hass` is the template); anything only one profile should hold must never go into `envFrom`, `extraEnv`, or a managed scope.

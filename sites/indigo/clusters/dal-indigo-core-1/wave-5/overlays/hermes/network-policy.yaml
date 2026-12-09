@@ -9,7 +9,7 @@ spec:
       app.kubernetes.io/name: hermes-agent
       app.kubernetes.io/instance: hermes
   ingress:
-    # Allow traffic from Traefik Private to the management dashboard (port 9119)
+    # Allow traffic from Traefik Private to the gateway-served Webapp (port 9119).
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: traefik-private
