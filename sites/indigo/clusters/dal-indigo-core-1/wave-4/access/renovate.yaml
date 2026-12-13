@@ -1,0 +1,9 @@
+app: renovate
+namespace: renovate
+serviceAccount: renovate-sa
+policyName: workload-reader-renovate
+ttl: 24h
+policy: |
+  path "site/data/wave-4/renovate/*" {
+    capabilities = ["read", "list"]
+  }

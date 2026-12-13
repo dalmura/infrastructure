@@ -1,0 +1,22 @@
+app: reactive-resume
+namespace: reactive-resume
+serviceAccount: reactive-resume-sa
+policyName: workload-reader-reactive-resume-secrets
+ttl: 31d
+policy: |
+  path "aws/creds/reactive-resume-db-backup" {
+    capabilities = ["read"]
+  }
+
+  path "site/data/wave-5/reactive-resume/*" {
+    capabilities = ["read", "list"]
+  }
+awsRole:
+  name: reactive-resume-db-backup
+  policyArns:
+    - arn:aws:iam::678501865904:policy/dal-indigo-iam-vended-permissions
+  tags:
+    domain: dalmura
+    site: indigo
+    app: reactive-resume
+    role: postgres

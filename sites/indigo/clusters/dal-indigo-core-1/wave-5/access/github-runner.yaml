@@ -1,0 +1,9 @@
+app: github-runner
+namespace: arc-runners
+serviceAccount: github-runner-sa
+policyName: workload-reader-github-runner-secrets
+ttl: 24h
+policy: |
+  path "site/data/wave-5/github-runner/*" {
+    capabilities = ["read", "list"]
+  }

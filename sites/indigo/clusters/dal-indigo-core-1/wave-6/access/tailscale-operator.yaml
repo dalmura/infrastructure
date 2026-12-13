@@ -1,0 +1,9 @@
+app: tailscale-operator
+namespace: tailscale
+serviceAccount: operator
+policyName: workload-reader-tailscale
+ttl: 24h
+policy: |
+  path "site/data/wave-6/tailscale/*" {
+    capabilities = ["read", "list"]
+  }

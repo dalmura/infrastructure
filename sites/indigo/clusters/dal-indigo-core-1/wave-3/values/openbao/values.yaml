@@ -1,0 +1,170 @@
+global:
+  enabled: true
+
+injector:
+  # The chart resolves this to `global.enabled` (true) when left at the default,
+  # so it must stay explicit. ESO is the injector replacement.
+  enabled: false
+
+csi:
+  enabled: false
+
+# The chart's S3 snapshot agent is not used. The on-volume sidecar below writes
+# Raft snapshots into the Longhorn-backed data volume instead, so the existing
+# daily Longhorn backup carries them and no S3 credentials live in the pod.
+snapshotAgent:
+  enabled: false
+
+server:
+  image:
+    registry: "quay.io"
+    repository: "openbao/openbao"
+    tag: "2.7.3"
+
+  # The Vault StatefulSet never rolled onto its chart-default image because its
+  # chart uses OnDelete. OpenBao should apply image and config changes on sync.
+  updateStrategyType: "RollingUpdate"
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+  ingress:
+    enabled: false # the Kustomize overlay owns the Ingress
+
+  service:
+    publishNotReadyAddresses: true
+
+  # Static-seal key. The Secret is a SealedSecret, see
+  # overlays/openbao/static-seal.sealed.yaml and §4.4 of the migration plan.
+  extraSecretEnvironmentVars:
+    - envName: BAO_STATIC_SEAL_KEY
+      secretName: openbao-static-seal
+      secretKey: seal-key
+
+  # Writable plugin cache. server.extraVolumes mounts read-only under
+  # /openbao/userconfig/<name>, so the raw volumes/volumeMounts passthrough is used.
+  volumes:
+    - name: plugins
+      emptyDir: {}
+  volumeMounts:
+    - name: plugins
+      mountPath: /openbao/plugins
+
+  # Raft snapshot sidecar. It shares the RWO data volume, authenticates with the
+  # pod's own service account, and writes a snapshot every 6 hours so the daily
+  # Longhorn backup (00:17 UTC, retain 1) always carries an app-consistent copy.
+  # 14 snapshots are kept on-volume (~3.5 days of history). Full rationale: §4.6.
+  extraContainers:
+    - name: raft-snapshot
+      image: "quay.io/openbao/openbao:2.7.3"
+      command: ["/bin/sh", "-ec"]
+      args:
+        - |
+          export HOME=/tmp/bao
+          mkdir -p "$HOME" /openbao/data/snapshots
+          sleep 60
+          while true; do
+            if bao login -method=kubernetes role=snapshot >/dev/null 2>&1; then
+              ts=$(date -u +%Y%m%dT%H%M%SZ)
+              snap="/openbao/data/snapshots/raft-${ts}.snap"
+              if bao operator raft snapshot save "$snap"; then
+                # 14 newest files are kept; anything older is deleted.
+                for f in $(ls -1t /openbao/data/snapshots/*.snap 2>/dev/null | tail -n +15); do
+                  rm -f "$f"
+                done
+                sleep 21600
+                continue
+              fi
+              rm -f "$snap"
+            fi
+            sleep 300
+          done
+      env:
+        - name: BAO_ADDR
+          value: "http://127.0.0.1:8200"
+      # The pod securityContext already sets uid/gid/fsGroup 100/1000/1000; this
+      # repeats it so the sidecar can write into /openbao/data if that changes.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 1000
+      volumeMounts:
+        - name: data
+          mountPath: /openbao/data
+
+  dataStorage:
+    enabled: true
+    size: 10Gi
+    storageClass: "cluster-regular"
+    mountPath: "/openbao/data"
+
+  ha:
+    # Single-node Raft. A second replica is a replicas change plus `bao operator
+    # raft join`; snapshots (not HA) are the recovery path either way.
+    enabled: true
+    replicas: 1
+    apiAddr: "https://openbao.indigo.dalmura.cloud"
+    # The chart defaults the cluster address to https even with a plaintext
+    # listener; override it so a future scale-out works.
+    clusterAddr: "http://$(HOSTNAME).openbao-internal:8201"
+    # A single replica with a 0-disruption PDB would block node drains.
+    disruptionBudget:
+      enabled: false
+    raft:
+      enabled: true
+      setNodeId: true
+      config: |
+        ui = true
+
+        listener "tcp" {
+          tls_disable     = 1
+          address         = "[::]:8200"
+          cluster_address = "[::]:8201"
+        }
+
+        storage "raft" {
+          path = "/openbao/data/raft"
+        }
+
+        # Auto-unseal: the key is a SealedSecret mounted as an env var. The seal
+        # type is fixed at init; changing it later is a migration (§3.3).
+        seal "static" {
+          current_key_id = "indigo-core-1-2026-12"
+          current_key    = "env://BAO_STATIC_SEAL_KEY"
+        }
+
+        # The chart's default raft config registers with the Kubernetes API, which
+        # is what labels the pod active and populates the -active service.
+        service_registration "kubernetes" {}
+
+        plugin_directory         = "/openbao/plugins"
+        plugin_auto_download     = true
+        plugin_auto_register     = true
+        plugin_download_behavior = "fail"
+
+        # The AWS secrets engine is an external plugin since OpenBao 2.x. The
+        # digest is pinned; the tag documents the release (§4.3).
+        plugin "secret" "aws" {
+          image = "ghcr.io/openbao/openbao-plugin-secrets-aws:v0.3.3@sha256:d930da29a004415c489c4d242a1985d211ca8b507887e35aa097719d95f6e574"
+        }
+
+        telemetry {
+          prometheus_retention_time = "30s"
+          disable_hostname          = true
+        }
+
+  readinessProbe:
+    enabled: true # exec `bao status`; fails while sealed
+
+  livenessProbe:
+    enabled: true
+    # 204 keeps liveness happy while sealed/uninitialised instead of crash-looping.
+    path: "/v1/sys/health?standbyok=true&sealedcode=204&uninitcode=204"
+
+ui:
+  enabled: true
+  publishNotReadyAddresses: true

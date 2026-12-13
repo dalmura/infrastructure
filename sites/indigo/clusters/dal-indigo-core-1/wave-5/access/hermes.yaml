@@ -1,0 +1,13 @@
+app: hermes
+namespace: hermes
+serviceAccount: hermes
+policyName: workload-reader-hermes-secrets
+ttl: 24h
+policy: |
+  path "site/data/wave-5/hermes/*" {
+    capabilities = ["read", "list"]
+  }
+
+  path "site/data/wave-5/obsidian-mcp/config" {
+    capabilities = ["read"]
+  }

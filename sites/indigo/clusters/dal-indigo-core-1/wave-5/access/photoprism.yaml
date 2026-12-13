@@ -1,0 +1,10 @@
+app: photoprism
+namespace: photoprism
+serviceAccount: photoprism-sa
+policyName: workload-reader-photoprism
+ttl: 24h
+policy: |
+  # Site secrets store for Photoprism
+  path "site/data/wave-5/photoprism/*" {
+    capabilities = ["read", "list"]
+  }

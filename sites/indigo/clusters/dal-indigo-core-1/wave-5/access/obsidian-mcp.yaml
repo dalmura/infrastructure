@@ -1,0 +1,9 @@
+app: obsidian-mcp
+namespace: obsidian-mcp
+serviceAccount: obsidian-mcp-sa
+policyName: workload-reader-obsidian-mcp-secrets
+ttl: 24h
+policy: |
+  path "site/data/wave-5/obsidian-mcp/*" {
+    capabilities = ["read", "list"]
+  }

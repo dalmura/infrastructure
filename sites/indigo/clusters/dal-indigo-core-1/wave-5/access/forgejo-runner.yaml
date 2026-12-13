@@ -1,0 +1,10 @@
+app: forgejo-runner
+namespace: forgejo-runner
+serviceAccount: forgejo-runner-sa
+policyName: workload-reader-forgejo-runner-secrets
+ttl: 24h
+policy: |
+  # Main secrets store
+  path "site/data/wave-5/forgejo-runner/*" {
+    capabilities = ["read", "list"]
+  }

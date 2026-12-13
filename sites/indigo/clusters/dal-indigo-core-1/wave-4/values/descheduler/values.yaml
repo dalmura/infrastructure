@@ -39,6 +39,7 @@ deschedulerPolicy:
                 - "kube-system"
                 - "longhorn-system"
                 - "vault"
+                - "openbao"
                 - "cilium-secrets"
         - name: RemovePodsHavingTooManyRestarts
           args:
@@ -49,6 +50,7 @@ deschedulerPolicy:
                 - "kube-system"
                 - "longhorn-system"
                 - "vault"
+                - "openbao"
                 - "cilium-secrets"
         - name: RemovePodsViolatingNodeAffinity
           args:
@@ -59,6 +61,7 @@ deschedulerPolicy:
                 - "kube-system"
                 - "longhorn-system"
                 - "vault"
+                - "openbao"
                 - "cilium-secrets"
         - name: RemovePodsViolatingNodeTaints
           args:
@@ -67,6 +70,7 @@ deschedulerPolicy:
                 - "kube-system"
                 - "longhorn-system"
                 - "vault"
+                - "openbao"
                 - "cilium-secrets"
         - name: RemovePodsViolatingInterPodAntiAffinity
           args:
@@ -75,6 +79,7 @@ deschedulerPolicy:
                 - "kube-system"
                 - "longhorn-system"
                 - "vault"
+                - "openbao"
                 - "cilium-secrets"
         - name: RemovePodsViolatingTopologySpreadConstraint
           args:
@@ -83,6 +88,7 @@ deschedulerPolicy:
                 - "kube-system"
                 - "longhorn-system"
                 - "vault"
+                - "openbao"
                 - "cilium-secrets"
         - name: LowNodeUtilization
           args:
@@ -99,6 +105,7 @@ deschedulerPolicy:
                 - "kube-system"
                 - "longhorn-system"
                 - "vault"
+                - "openbao"
                 - "cilium-secrets"
       plugins:
         balance:

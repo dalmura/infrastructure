@@ -1,0 +1,64 @@
+site: indigo
+cluster: dal-indigo-core-1
+
+# Platform-level OpenBao configuration, applied before every wave-*/access/*.yaml
+# file. Holds access policy and auth bindings only - never secret material.
+# Applied by scripts/access-apply.sh (see the vault-workload-secrets skill).
+
+mounts:
+  public:         { type: kv, version: 2 }
+  site:           { type: kv, version: 2 }
+  site-sensitive: { type: kv, version: 2 }
+
+kubernetesAuth:
+  host: https://192.168.77.2:6443/
+  defaultAudience: https://192.168.77.2:6443/
+  # disable_iss_validation is intentionally not set. OpenBao 2.7 defaults it to
+  # true for new mounts, which matches the live Vault behaviour (there it was
+  # applied by hand and is not in any runbook). The flag itself is deprecated.
+  # Revisit once the cluster's service-account issuer is understood (plan §11).
+
+aws:
+  path: aws
+  region: us-east-1
+  usernameTemplate: '{{ printf "dal-indigo-vault-%s-%s-%s" (printf "%s" (.DisplayName) | truncate 42) (unix_time) (random 20) | truncate 64 }}'
+  # No aws/config/lease: the live Vault has none either, so the 768h defaults apply.
+  # access_key / secret_key are read from BAO_AWS_ACCESS_KEY / BAO_AWS_SECRET_KEY
+  # at run time. They cannot be read back out of Vault; take them from
+  # dalmura/network.
+
+oidc:
+  discoveryUrl: https://auth.indigo.dalmura.cloud/application/o/openbao/
+  defaultRole: default
+  # oidc_client_id / oidc_client_secret come from the Authentik provider created
+  # in plan §4.8, via BAO_OIDC_CLIENT_ID / BAO_OIDC_CLIENT_SECRET.
+  role:
+    name: default
+    redirectUris:
+      - https://openbao.indigo.dalmura.cloud/ui/vault/auth/oidc/oidc/callback
+      - https://openbao.indigo.dalmura.cloud/oidc/callback
+      - http://localhost:8250/oidc/callback
+    userClaim: preferred_username
+    groupsClaim: roles
+    scopes: [openid, profile, email, entitlements]
+
+# Alias names must match the Authentik entitlements that populate the `roles`
+# claim. Policies are listed in the same order Vault reports them.
+identityGroups:
+  - { name: basic-user,    policies: [basic-user, default] }
+  - { name: power-user,    policies: [basic-user, default, power-user] }
+  - { name: administrator, policies: [administrator, default] }
+
+# Consumed by the raft-snapshot sidecar in values/openbao/values.yaml. The role
+# is bound to OpenBao's own service account, so the pod can snapshot itself
+# without any static credential.
+snapshot:
+  policyName: openbao-snapshot
+  roleName: snapshot
+  namespace: openbao
+  serviceAccount: openbao
+  ttl: 24h
+  policy: |
+    path "sys/storage/raft/snapshot" {
+      capabilities = ["read"]
+    }

@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: openbao-static-seal
+  namespace: openbao
+spec:
+  encryptedData:
+    seal-key: AgAxBa9rQcTwawjSAUeFzLjcd/1MBgJ8mDVT7tCzHU5qOSxWcosODo3DcCq6bkumviMaO396P8ool13tvUKBjxtULg319Kf5xo6+pbG7c3fMUT6oSSfI/YPZotbCmOY+2S1mgqBEYJg40Xbn8Dq+vQ48IzM5aEqpd/j2hsn1naAbLaqNOtmDBa6kHFHMMPLp+gePN1yoUPu+WLIRfuiZIZ1aoB7XNtkEQJ3SfM3l0EYOD2HWRNaqWk4I4F7PPNILUjij3ncPrL5CLC+22YgJpDrHvEbWD6igj2/39DkqwaxW0HZrMXVgDQQL7mHKzVZOsnDhDkOaCTO/QBBHqoU2U5ATTU/PF+UXcBCJ6gIF3qRBCcSXriomgM3KJijuZDe9Fx04cXcaCTOfkwA/Ksne2MMhtH0DZneoiA+KSSAQ+MuPQbxSuDmKyMj0PSwDdkoOka/thGz5VtQGYRtzRi2jKKIPTX+rbSz7Qzp1HwwUlAd/GlX67uhrsUYQbN+tpPmR2iuCKrTh7Y4OhbIsvqrMsAovuKI18TY8lilJHpwTp9WXHsTfJOs5zbADfyVeCUT8TLdjvpG+yhpzAG9ujQW2TO6U0Nqm33NzBHbE1qv4QvK/ii9yp6k8og+l3e86yn30l/IkGOJeeBJP2GfYTbzK9A6s2SvehVlouGDzhtDHw1ccBmyidAR1ogpzGGmQ5CewIHhtwJ9X5urzsIEdNDpqfUI0iFuqtS3RdcxUW5bB/KLF9Gg20f4kmJ0i+uNWtw==
+  template:
+    metadata:
+      name: openbao-static-seal
+      namespace: openbao

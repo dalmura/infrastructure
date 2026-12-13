@@ -1,0 +1,10 @@
+app: stignore-manager
+namespace: stignore-manager
+serviceAccount: stignore-manager-sa
+policyName: workload-reader-stignore-manager-secrets
+ttl: 24h
+policy: |
+  # Main secrets store
+  path "site/data/wave-5/stignore-manager/*" {
+    capabilities = ["read", "list"]
+  }

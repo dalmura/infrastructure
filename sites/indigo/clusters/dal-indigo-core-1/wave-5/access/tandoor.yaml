@@ -1,0 +1,22 @@
+app: tandoor
+namespace: tandoor
+serviceAccount: tandoor-sa
+policyName: workload-reader-tandoor-secrets
+ttl: 31d
+policy: |
+  path "aws/creds/tandoor-db-backup" {
+    capabilities = ["read"]
+  }
+
+  path "site/data/wave-5/tandoor/*" {
+    capabilities = ["read", "list"]
+  }
+awsRole:
+  name: tandoor-db-backup
+  policyArns:
+    - arn:aws:iam::678501865904:policy/dal-indigo-iam-vended-permissions
+  tags:
+    domain: dalmura
+    site: indigo
+    app: tandoor
+    role: postgres

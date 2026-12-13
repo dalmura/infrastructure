@@ -1,0 +1,9 @@
+app: crowdsec
+namespace: crowdsec
+serviceAccount: crowdsec
+policyName: workload-reader-crowdsec
+ttl: 24h
+policy: |
+  path "site/data/wave-6/crowdsec/*" {
+    capabilities = ["read", "list"]
+  }

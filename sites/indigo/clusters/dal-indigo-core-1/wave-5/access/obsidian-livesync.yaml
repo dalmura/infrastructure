@@ -1,0 +1,10 @@
+app: obsidian-livesync
+namespace: obsidian-livesync
+serviceAccount: obsidian-livesync-couchdb
+policyName: workload-reader-obsidian-livesync-secrets
+ttl: 24h
+policy: |
+  # Site secrets store for Obsidian Livesync - CouchDB
+  path "site/data/wave-5/obsidian-livesync/couchdb-secrets" {
+    capabilities = ["read", "list"]
+  }

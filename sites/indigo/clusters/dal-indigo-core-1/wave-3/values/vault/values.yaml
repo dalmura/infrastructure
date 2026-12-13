@@ -6,6 +6,13 @@ injector:
   enabled: false
 
 server:
+  image:
+    # Pinned to the image the running pod actually uses. The chart default is
+    # 2.2.2 and updateStrategyType is OnDelete, so a restart (eviction, drain,
+    # scale to 0) would silently start 2.2.2 against the `file` backend. Keep
+    # this pin until Vault is decommissioned, then delete the whole app.
+    tag: "2.0.4"
+
   resources:
     requests:
       cpu: 10m

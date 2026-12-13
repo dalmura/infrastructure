@@ -1,0 +1,10 @@
+app: plex
+namespace: plex
+serviceAccount: plex-plex-media-server
+policyName: workload-reader-plex-secrets
+ttl: 24h
+policy: |
+  # Main secrets store
+  path "site/data/wave-5/plex/*" {
+    capabilities = ["read", "list"]
+  }

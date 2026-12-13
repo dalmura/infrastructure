@@ -8,10 +8,15 @@ spec:
     matchLabels:
       app.kubernetes.io/name: traefik
   egress:
+    # Vault and OpenBao are both reachable during the migration; the Vault
+    # target is removed at decommission (VAULT-TO-OPENBAO-MIGRATION-REVIEW.md).
     - toEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: vault
             app.kubernetes.io/name: vault
+        - matchLabels:
+            io.kubernetes.pod.namespace: openbao
+            app.kubernetes.io/name: openbao
       toPorts:
         - ports:
             - port: "8200"

@@ -1,0 +1,22 @@
+app: matrix
+namespace: matrix
+serviceAccount: matrix-sa
+policyName: workload-reader-matrix-secrets
+ttl: 31d
+policy: |
+  path "aws/creds/matrix-db-backup" {
+    capabilities = ["read"]
+  }
+
+  path "site/data/wave-5/matrix/*" {
+    capabilities = ["read", "list"]
+  }
+awsRole:
+  name: matrix-db-backup
+  policyArns:
+    - arn:aws:iam::678501865904:policy/dal-indigo-iam-vended-permissions
+  tags:
+    domain: dalmura
+    site: indigo
+    app: matrix
+    role: postgres

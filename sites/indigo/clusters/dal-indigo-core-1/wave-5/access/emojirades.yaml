@@ -1,0 +1,23 @@
+app: emojirades
+namespace: emojirades
+serviceAccount: emojirades-sa
+policyName: workload-reader-emojirades-secrets
+ttl: 31d
+policy: |
+  # App specific credentials path
+  path "aws/creds/emojirades-db-backup" {
+    capabilities = ["read"]
+  }
+
+  path "site/data/wave-5/emojirades/*" {
+    capabilities = ["read", "list"]
+  }
+awsRole:
+  name: emojirades-db-backup
+  policyArns:
+    - arn:aws:iam::678501865904:policy/dal-indigo-iam-vended-permissions
+  tags:
+    domain: dalmura
+    site: indigo
+    app: emojirades
+    role: postgres

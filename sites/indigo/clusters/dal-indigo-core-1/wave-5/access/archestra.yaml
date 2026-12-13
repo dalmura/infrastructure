@@ -1,0 +1,22 @@
+app: archestra
+namespace: archestra
+serviceAccount: archestra-sa
+policyName: workload-reader-archestra-secrets
+ttl: 31d
+policy: |
+  path "aws/creds/archestra-db-backup" {
+    capabilities = ["read"]
+  }
+
+  path "site/data/wave-5/archestra/*" {
+    capabilities = ["read", "list"]
+  }
+awsRole:
+  name: archestra-db-backup
+  policyArns:
+    - arn:aws:iam::678501865904:policy/dal-indigo-iam-vended-permissions
+  tags:
+    domain: dalmura
+    site: indigo
+    app: archestra
+    role: postgres

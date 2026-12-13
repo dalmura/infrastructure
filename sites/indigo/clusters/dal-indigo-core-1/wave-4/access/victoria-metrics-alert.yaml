@@ -1,0 +1,9 @@
+app: victoria-metrics-alert
+namespace: victoria-metrics
+serviceAccount: victoria-metrics-alert-sa
+policyName: workload-reader-vma
+ttl: 24h
+policy: |
+  path "site/data/wave-4/victoria-metrics-alert/*" {
+    capabilities = ["read", "list"]
+  }

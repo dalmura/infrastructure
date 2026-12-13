@@ -1,0 +1,19 @@
+app: forgejo
+namespace: forgejo
+serviceAccount: forgejo-sa
+policyName: workload-reader-forgejo-secrets
+ttl: 31d
+policy: |
+  # App specific credentials path
+  path "aws/creds/forgejo-db-backup" {
+    capabilities = ["read"]
+  }
+awsRole:
+  name: forgejo-db-backup
+  policyArns:
+    - arn:aws:iam::678501865904:policy/dal-indigo-iam-vended-permissions
+  tags:
+    domain: dalmura
+    site: indigo
+    app: forgejo
+    role: postgres
