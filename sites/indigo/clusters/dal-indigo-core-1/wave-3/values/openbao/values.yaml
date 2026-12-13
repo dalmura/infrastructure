@@ -68,7 +68,11 @@ server:
           mkdir -p "$HOME" /openbao/data/snapshots
           sleep 60
           while true; do
-            if bao login -method=kubernetes role=snapshot >/dev/null 2>&1; then
+            # The CLI prompts for a JWT rather than reading the mounted service
+            # account token, so pass it explicitly (or the login fails silently
+            # with "file descriptor 0 is not a terminal").
+            if bao login -method=kubernetes role=snapshot \
+                 jwt="$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)" >/dev/null 2>&1; then
               ts=$(date -u +%Y%m%dT%H%M%SZ)
               snap="/openbao/data/snapshots/raft-${ts}.snap"
               if bao operator raft snapshot save "$snap"; then

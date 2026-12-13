@@ -8,6 +8,8 @@
 #   --check           compare live policies/roles/mounts with the files, both
 #                     directions; report drift and exit 1 if anything differs
 #   --dry-run         print every command, change nothing
+#   --skip-secrets    defer the two writes that need out-of-band credentials
+#                     (aws/config/root and auth/oidc/config) and apply the rest
 #
 # Secrets are never stored in access/. They come from the environment:
 #   BAO_AWS_ACCESS_KEY / BAO_AWS_SECRET_KEY     aws/config/root credentials
@@ -31,6 +33,7 @@ WAVE_ROOT="$REPO_ROOT/sites/$SITE/clusters/$CLUSTER"
 MODE="config"
 DRY_RUN=0
 CHECK=0
+SKIP_SECRETS=0
 KV_DIR=""
 
 usage() {
@@ -42,6 +45,7 @@ for arg in "$@"; do
     config|kv) MODE="$arg" ;;
     --dry-run) DRY_RUN=1 ;;
     --check) CHECK=1; MODE="check" ;;
+    --skip-secrets) SKIP_SECRETS=1 ;;
     -h|--help) usage; exit 0 ;;
     -*)
       printf 'unknown option: %s\n' "$arg" >&2
@@ -80,6 +84,10 @@ if [ -n "${BAO_TOKEN:-}" ]; then
   export VAULT_TOKEN="$BAO_TOKEN"
 elif [ -n "${VAULT_TOKEN:-}" ]; then
   export BAO_TOKEN="$VAULT_TOKEN"
+elif [ -s "$HOME/.openbao-token" ]; then
+  export BAO_TOKEN VAULT_TOKEN
+  BAO_TOKEN="$(cat "$HOME/.openbao-token")"
+  VAULT_TOKEN="$BAO_TOKEN"
 fi
 
 if ! command -v jq >/dev/null 2>&1; then
@@ -271,6 +279,8 @@ apply_config() {
         region="$aws_region" username_template="$aws_tmpl"
     elif q read -format=json "$aws_path/config/root" >/dev/null 2>&1; then
       skip "$aws_path/config/root (already configured, env not set)"
+    elif [ "$SKIP_SECRETS" = 1 ]; then
+      say '[defer]' "$aws_path/config/root (BAO_AWS_ACCESS_KEY/BAO_AWS_SECRET_KEY not set)"
     else
       die "$aws_path/config/root is unset and BAO_AWS_ACCESS_KEY/BAO_AWS_SECRET_KEY are not set"
     fi
@@ -294,6 +304,8 @@ apply_config() {
         default_role="$(yq -r '.oidc.defaultRole' "$bootstrap")"
     elif q read -format=json auth/oidc/config >/dev/null 2>&1; then
       skip "auth/oidc/config (already configured, env not set)"
+    elif [ "$SKIP_SECRETS" = 1 ]; then
+      say '[defer]' "auth/oidc/config (BAO_OIDC_CLIENT_ID/BAO_OIDC_CLIENT_SECRET not set)"
     else
       die "auth/oidc/config is unset and BAO_OIDC_CLIENT_ID/BAO_OIDC_CLIENT_SECRET are not set"
     fi
@@ -315,7 +327,13 @@ apply_config() {
   group_count="$(yq -r '.identityGroups | length' "$bootstrap")"
   if [ "$group_count" != "0" ]; then
     accessor="$(auth_json | jq -r '."oidc/".accessor // empty')"
-    [ -n "$accessor" ] || die "oidc auth mount not found; cannot create group aliases"
+    if [ -z "$accessor" ]; then
+      if [ "$DRY_RUN" = 1 ]; then
+        accessor="<new oidc accessor>"
+      else
+        die "oidc auth mount not found; cannot create group aliases"
+      fi
+    fi
     for idx in $(seq 0 $((group_count - 1))); do
       group_name="$(yq -r ".identityGroups[$idx].name" "$bootstrap")"
       policies="$(yq -r ".identityGroups[$idx].policies | join(\",\")" "$bootstrap")"
@@ -432,6 +450,24 @@ check_config() {
     declared_policies["$name"]=1
     check_policy "$name" "$policy_file"
   done
+
+  # Values that must be supplied out-of-band: no file can describe them.
+  local aws_path
+  aws_path="$(yq -r '.aws.path // ""' "$bootstrap")"
+  if [ -n "$aws_path" ]; then
+    if q read -format=json "$aws_path/config/root" >/dev/null 2>&1; then
+      ok "$aws_path/config/root"
+    else
+      note_drift "$aws_path/config/root unset (needs BAO_AWS_ACCESS_KEY/BAO_AWS_SECRET_KEY)"
+    fi
+  fi
+  if [ -n "$(yq -r '.oidc.discoveryUrl // ""' "$bootstrap")" ]; then
+    if q read -format=json auth/oidc/config >/dev/null 2>&1; then
+      ok "auth/oidc/config"
+    else
+      note_drift "auth/oidc/config unset (needs BAO_OIDC_CLIENT_ID/BAO_OIDC_CLIENT_SECRET)"
+    fi
+  fi
 
   local file app policy_name
   for file in "$WAVE_ROOT"/wave-{4,5,6}/access/*.yaml; do
