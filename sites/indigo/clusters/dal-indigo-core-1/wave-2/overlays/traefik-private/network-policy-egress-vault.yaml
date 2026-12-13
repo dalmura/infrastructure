@@ -9,7 +9,7 @@ spec:
       app.kubernetes.io/name: traefik
   egress:
     # Vault and OpenBao are both reachable during the migration; the Vault
-    # target is removed at decommission (VAULT-TO-OPENBAO-MIGRATION-REVIEW.md).
+    # target is removed when the old instance is decommissioned.
     - toEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: vault

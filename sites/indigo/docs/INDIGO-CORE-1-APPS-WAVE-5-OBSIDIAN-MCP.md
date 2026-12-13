@@ -81,7 +81,13 @@ docker buildx build --platform linux/amd64,linux/arm64 \
 
 Either way, pin by tag or digest in `deployment.yaml`; `latest` is rejected by the repository validator.
 
-## 4. Vault configuration
+## 4. Secret-manager configuration
+
+> The policies, Kubernetes auth roles and AWS roles for this app are declared in
+> `wave-5/access/obsidian-mcp.yaml` and `wave-5/access/hermes.yaml` and applied with
+> `scripts/access-apply.sh`; `scripts/access-apply.sh --check` audits them. The commands below
+> are the equivalent and remain useful for understanding. Use `VAULT_ADDR` (or `BAO_ADDR` with
+> the `bao` CLI — see the [OpenBao](INDIGO-CORE-1-APPS-WAVE-3-OPENBAO.md) runbook).
 
 ### 4.1 Policy and Kubernetes auth role
 
@@ -406,7 +412,7 @@ Each device's node id is a random 10-character string minted on first run and st
 **Current state**: `locked: true`, with the desktop, the Android device, and `headless-vault` accepted. List them at any time:
 
 ```bash
-export VAULT_ADDR=https://vault.indigo.dalmura.cloud
+export VAULT_ADDR=https://openbao.indigo.dalmura.cloud
 U=$(vault kv get -field=ADMIN_USERNAME site/wave-5/obsidian-livesync/couchdb-secrets)
 P=$(vault kv get -field=ADMIN_PASSWORD site/wave-5/obsidian-livesync/couchdb-secrets)
 kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n obsidian-livesync \

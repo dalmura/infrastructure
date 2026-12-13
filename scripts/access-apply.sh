@@ -469,23 +469,28 @@ check_config() {
     fi
   fi
 
-  local file app policy_name
-  for file in "$WAVE_ROOT"/wave-{4,5,6}/access/*.yaml; do
-    [ -f "$file" ] || continue
-    app="$(yq -r '.app // ""' "$file")"
-    policy_name="$(yq -r '.policyName // ""' "$file")"
-    [ -n "$policy_name" ] || policy_name="workload-reader-${app}-secrets"
-    declared_policies["$policy_name"]=1
-    yq -r '.policy' "$file" >"$WORK/check-$app.hcl"
-    check_policy "$policy_name" "$WORK/check-$app.hcl"
-    declared_k8s["$policy_name"]=1
-    check_k8s_role "$policy_name" "$file"
-    local aws_name
-    aws_name="$(yq -r '.awsRole.name // ""' "$file")"
-    if [ -n "$aws_name" ]; then
-      declared_aws["$aws_name"]=1
-      check_aws_role "$aws_name" "$file"
-    fi
+  local file app policy_name wave
+  for wave in $(ls -d "$WAVE_ROOT"/wave-*/access 2>/dev/null | sort -V); do
+    case "$wave" in
+      */wave-3/access) continue ;; # bootstrap only
+    esac
+    for file in "$wave"/*.yaml; do
+      [ -f "$file" ] || continue
+      app="$(yq -r '.app // ""' "$file")"
+      policy_name="$(yq -r '.policyName // ""' "$file")"
+      [ -n "$policy_name" ] || policy_name="workload-reader-${app}-secrets"
+      declared_policies["$policy_name"]=1
+      yq -r '.policy' "$file" >"$WORK/check-$app.hcl"
+      check_policy "$policy_name" "$WORK/check-$app.hcl"
+      declared_k8s["$policy_name"]=1
+      check_k8s_role "$policy_name" "$file"
+      local aws_name
+      aws_name="$(yq -r '.awsRole.name // ""' "$file")"
+      if [ -n "$aws_name" ]; then
+        declared_aws["$aws_name"]=1
+        check_aws_role "$aws_name" "$file"
+      fi
+    done
   done
 
   local snap_policy

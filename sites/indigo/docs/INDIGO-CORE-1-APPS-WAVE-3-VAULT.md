@@ -1,5 +1,10 @@
 # Provision Vault for dal-indigo-core-1
 
+> **Retired 2026-12-13.** Indigo now runs [OpenBao](INDIGO-CORE-1-APPS-WAVE-3-OPENBAO.md);
+> every workload reads from it. This page is kept only until the old Vault instance is
+> deleted, and the commands below stop working at that point. It is still accurate for the
+> Vault instance running on Navy.
+
 This guide covers the overall setup of the Vault instance deployed as part of `wave-3`.
 
 Eventually this configuration will be moved into the likes of the [Vault Terraform Provider](https://registry.terraform.io/providers/hashicorp/vault/latest/docs), but for now it's here!

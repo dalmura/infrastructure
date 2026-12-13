@@ -1,0 +1,18 @@
+app: cnpg-test
+namespace: cnpg-test
+serviceAccount: cnpg-test-sa
+policyName: workload-reader-cnpg-test-db-backup
+ttl: 31d
+policy: |
+  path "aws/creds/cnpg-test-db-backup" {
+    capabilities = ["read"]
+  }
+awsRole:
+  name: cnpg-test-db-backup
+  policyArns:
+    - arn:aws:iam::678501865904:policy/dal-indigo-iam-vended-permissions
+  tags:
+    domain: dalmura
+    site: indigo
+    app: cnpg-test
+    role: postgres

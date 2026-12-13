@@ -1,21 +1,26 @@
 # Provision IAM Credential Vending for dal-indigo-core-1
 
+> The six roles below are declared in `wave-5/access/<app>.yaml` and applied with
+> `scripts/access-apply.sh`; the AWS engine is an **external plugin** in OpenBao, enabled with
+> `bao secrets enable -path=aws aws`. The manual commands are the equivalent and are useful
+> for understanding. `bao` and `vault` are interchangeable as CLIs.
+
 This guide covers the setup of AWS IAM Credential vending for CNPG DB Backup IAM Credentials.
 
 Each application that runs a DB and needs to upload its DB backups into S3 requires an IAM User and a scoped IAM Role for the specific S3 path they need to upload to.
 
 We assume you've followed the steps at:
-* [`dal-indigo-core-1` Apps - Wave 3](INDIGO-CORE-1-APPS-WAVE-3.md) and have Vault running
+* [`dal-indigo-core-1` Apps - Wave 3 - OpenBao](INDIGO-CORE-1-APPS-WAVE-3-OPENBAO.md) and have OpenBao running
 
 ## Obtain AWS Credentials
 You can get the required AWS Credentials & IAM Policy from the `dalmura/network` repo, the README.md contains the instructions how to get them.
 
-## Vault Configuration
-Ensure the `vault` CLI tool is installed locally.
+## OpenBao Configuration
+Ensure the `bao` (or `vault`) CLI tool is installed locally.
 
-Authenticate to vault:
+Authenticate to OpenBao:
 ```bash
-export VAULT_ADDR=https://vault.indigo.dalmura.cloud
+export VAULT_ADDR=https://openbao.indigo.dalmura.cloud
 vault login -method=token
 
 # Enter your root token from above
@@ -23,7 +28,7 @@ vault login -method=token
 
 Create the AWS Secrets Engine:
 ```bash
-vault secrets enable aws
+bao secrets enable -path=aws aws
 
 vault write aws/config/root \
     access_key='<iam_vendor_key.id>' \

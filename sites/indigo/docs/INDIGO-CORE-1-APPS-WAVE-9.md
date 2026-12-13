@@ -9,9 +9,10 @@ This wave is just for experimentation and is entirely optional.
 We assume you've followed the steps at:
 * [`dal-indigo-core-1` Apps - Wave 3](INDIGO-CORE-1-APPS-WAVE-3.md) and have all the precursors up and running
 * `argocd` is logged in
-* `vault` is logged in (see [dynamic user docs](INDIGO-CORE-1-APPS-WAVE-3-DYNAMIC-AWS-USERS.md) if not)
+* `bao` (or `vault`) is logged in (see [dynamic user docs](INDIGO-CORE-1-APPS-WAVE-3-DYNAMIC-AWS-USERS.md) if not)
+* `scripts/access-apply.sh config` has been run, so the `cnpg-test` policy, Kubernetes auth role and `cnpg-test-db-backup` AWS role declared in `wave-9/access/cnpg-test.yaml` exist in OpenBao
 * Traefik ingress controller is running
-* Vault is operational
+* OpenBao is operational
 
 ## Verifying apps
 

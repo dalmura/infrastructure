@@ -1,17 +1,22 @@
 # Provision External Secrets for dal-indigo-core-1
 
+> Access is now configuration-as-code: declare the policy and Kubernetes auth role in
+> `wave-N/access/<app>.yaml` and apply it with `scripts/access-apply.sh` (see the
+> [OpenBao](INDIGO-CORE-1-APPS-WAVE-3-OPENBAO.md) runbook). The manual commands below are the
+> equivalent operations and are still useful for understanding or for one-offs.
+
 This guide covers the overall setup of External Secrets (ES), deployed as part of `wave-3`.
 
-External Secrets manages syncing (but not limited to) Vault Secrets with Kubernetes Secrets along with restarting related workloads.
+External Secrets manages syncing (but not limited to) secret-manager secrets with Kubernetes Secrets along with restarting related workloads.
 
 We assume you've followed the steps at:
-* [`dal-indigo-core-1` Apps - Wave 3 - Vault](INDIGO-CORE-1-APPS-WAVE-3-VAULT.md) and have Vault running with OIDC authentication and the kv engines setup at the paths `public`, `site` and `site-sensitive`
+* [`dal-indigo-core-1` Apps - Wave 3 - OpenBao](INDIGO-CORE-1-APPS-WAVE-3-OPENBAO.md) and have OpenBao running with OIDC authentication and the kv engines setup at the paths `public`, `site` and `site-sensitive`
 
 
-## Setup Vault's Kubernetes Auth
-Log into the Vault CLI:
+## Setup OpenBao's Kubernetes Auth
+Log into OpenBao:
 ```
-export VAULT_ADDR=https://vault.indigo.dalmura.cloud
+export VAULT_ADDR=https://openbao.indigo.dalmura.cloud
 vault login -method=token
 
 # Enter your root token from earlier
@@ -110,7 +115,7 @@ metadata:
 spec:
   provider:
     vault:
-      server: "http://vault.vault.svc.cluster.local:8200"
+      server: "http://openbao.openbao.svc.cluster.local:8200"
       path: "site"
       version: "v2"
       auth:

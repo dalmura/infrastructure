@@ -2,8 +2,8 @@
 
 These are:
 * [Authentik](https://goauthentik.io/) for Authentication (proposed)
-* [Vault](https://www.hashicorp.com/en/products/vault) for Secrets Storage
-* [Vault Secrets Operator](https://developer.hashicorp.com/vault/docs/deploy/kubernetes/vso) for k8s Secrets integration with Vault
+* [OpenBao](https://openbao.org/) for Secrets Storage
+* [External Secrets Operator](https://external-secrets.io/) for k8s Secrets integration with OpenBao
 
 We assume you've followed the steps at:
 * [`dal-indigo-core-1` Apps - Wave 2](INDIGO-CORE-1-APPS-WAVE-2.md) and have all the precursors up and running
@@ -228,4 +228,4 @@ Immediately perform the following steps:
 * Navigate back to 'Directory' => 'Users'
 * Delete the `akadmin` default user
 
-After this you can proceed to [Authentik Configuration](INDIGO-CORE-1-APPS-WAVE-3-AUTHENTIK.md) for configuring Authentik itself.
+After this you can proceed to [Authentik Configuration](INDIGO-CORE-1-APPS-WAVE-3-AUTHENTIK.md) for configuring Authentik itself, then [OpenBao](INDIGO-CORE-1-APPS-WAVE-3-OPENBAO.md) for the secrets-manager configuration, access policies and recovery procedures.

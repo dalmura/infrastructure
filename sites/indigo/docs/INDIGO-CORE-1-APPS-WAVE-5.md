@@ -44,7 +44,7 @@ vault write aws/roles/forgejo-db-backup \
 
 Next we need to create the workload specific vault role to let the AWS Credentials be extracted from Vault by a Service Account within the Forgejo namespace.
 
-See [`dal-indigo-core-1` Apps - Wave 3 - Vault Secrets Operator](INDIGO-CORE-1-APPS-WAVE-3-VAULT-SECRETS-OPERATOR.md) for more context on this.
+See [`dal-indigo-core-1` Apps - Wave 3 - External Secrets](INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md) for more context on this.
 
 Create the Vault permission policy and k8s role:
 ```
@@ -99,7 +99,7 @@ Note, this token expires after 5 minutes, if it does expire, repeat these steps 
 
 After these have been created we need to create the workload specific vault roles to let the secrets be extracted from Vault by a Service Account within the Plex namespace.
 
-See [`dal-indigo-core-1` Apps - Wave 3 - Vault Secrets Operator](INDIGO-CORE-1-APPS-WAVE-3-VAULT-SECRETS-OPERATOR.md) for more context on this.
+See [`dal-indigo-core-1` Apps - Wave 3 - External Secrets](INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md) for more context on this.
 
 Paste the following into your logged in `vault` CLI:
 ```
