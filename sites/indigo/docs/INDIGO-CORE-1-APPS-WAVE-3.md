@@ -31,7 +31,7 @@ kubectl create secret generic \
   > ${OVERLAY_DIR}/authentik/authentik-db-backup-secret.sealed.yaml
 ```
 
-Authentik also has a 'secret key' it uses for cookie encryption among other things. We don't do this via Vault as it's not provisioned yet.
+Authentik also has a 'secret key' it uses for cookie encryption among other things. We don't do this via OpenBao as it's not provisioned yet.
 
 Generate the secret key first:
 ```bash

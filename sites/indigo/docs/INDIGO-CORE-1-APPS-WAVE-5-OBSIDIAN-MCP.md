@@ -39,7 +39,7 @@ sites/indigo/clusters/dal-indigo-core-1/wave-5/
 └── overlays/obsidian-mcp/
     ├── kustomization.yaml
     ├── service-account.yaml                    # obsidian-mcp-sa
-    ├── secret-store-site.yaml                  # Vault SecretStore
+    ├── secret-store-site.yaml                  # OpenBao SecretStore
     ├── external-secret.yaml                    # obsidian-mcp-env
     ├── sealedsecret-obsidian-mcp-car-auth.yaml # public Grok/Tesla API key
     ├── pvc.yaml                                # obsidian-mcp-data (cluster-nobackup)
@@ -185,7 +185,7 @@ kill "$PF_PID"
 
 ### 4.3 Secret values
 
-Read the E2EE settings from a working Obsidian device: **Settings → Self-hosted LiveSync → Remote Configuration**. Every value under `externalSecret.data` must exist in Vault or External Secrets Operator reports `SecretSyncedError`.
+Read the E2EE settings from a working Obsidian device: **Settings → Self-hosted LiveSync → Remote Configuration**. Every value under `externalSecret.data` must exist in OpenBao or External Secrets Operator reports `SecretSyncedError`.
 
 | Key | Value |
 |---|---|
@@ -373,8 +373,8 @@ Reuse the `Mcp-Session-Id` response header on a follow-up `tools/list` request. 
 ## 7. Operations
 
 * **Image updates**: bump the tag in `deployment.yaml`. The upstream image tag drops the GitHub `v` prefix (`v2.1.2` → `2.1.2`), and only the `ykoellmann` registry path exists. If the org ever vendors a copy to `ghcr.io/dalmura`, change the image reference in the same commit.
-* **Token rotation**: update `MCP_API_KEY` in Vault, force both ExternalSecrets to refresh (`kubectl annotate externalsecret <name> force-sync="$(date +%s)" --overwrite`), and let Reloader restart `obsidian-mcp` and `hermes`. Both sides must be refreshed together.
-* **Passphrase or path-setting rotation**: stop the Deployment, update Vault, remove the `livesync` subdirectory on the PVC, then start again so the mirror is rebuilt from CouchDB. Do not change `pathNormalizationVersion` on a working mirror.
+* **Token rotation**: update `MCP_API_KEY` in OpenBao, force both ExternalSecrets to refresh (`kubectl annotate externalsecret <name> force-sync="$(date +%s)" --overwrite`), and let Reloader restart `obsidian-mcp` and `hermes`. Both sides must be refreshed together.
+* **Passphrase or path-setting rotation**: stop the Deployment, update OpenBao, remove the `livesync` subdirectory on the PVC, then start again so the mirror is rebuilt from CouchDB. Do not change `pathNormalizationVersion` on a working mirror.
 * **PVC loss**: delete the PVC and start the Deployment again. `Delete=false` protects it from a prune, so this is deliberate. The mirror is re-fetched; CouchDB is unaffected. A new PVC is also a **new device identity**, so if the remote is locked the daemon will be refused with `node-locked` until the new node id is accepted — see 7.1.
 * **Remote lock and device acceptance**: the remote database is locked, and `accepted_nodes` decides which devices may replicate. Locking, unlocking, accepting a device, and the failure modes are covered in 7.1. Never use the plug-in's lock or unlock toggle for this.
 * **Hermes approvals**: `approvals.mode: manual`, `cron_mode: deny`, and `unattended_mode: deny` remain in place for shell and terminal tools. The `obsidian` MCP entry is **trusted** (no `trust:` key), so MCP tool calls run without a per-call prompt. `trust: untrusted` is not usable for this server: `obsidian-mcp` publishes no `readOnlyHint` annotations on any of its 33 tools, and Hermes treats missing annotations as write-capable, so `untrusted` gates reads and writes alike. The safety boundary is the server configuration below plus `audit.jsonl`, not a prompt.
@@ -494,13 +494,13 @@ open(p, "w").write(s.replace(old, new))
 PY
 ```
 
-Run that bundle with `-v /tmp/index.cjs:/app/dist/index.cjs:ro` against a scratch directory plus a settings file built from Vault, and the output names the reason directly. The settings file takes the same keys as 4.3 (`couchDB_URI`, `couchDB_USER`, `couchDB_PASSWORD`, `couchDB_DBNAME`, `passphrase`, `usePathObfuscation`, `pathNormalizationVersion`, `handleFilenameCaseSensitive`), with `couchDB_URI` pointed at a port-forward of the CouchDB service:
+Run that bundle with `-v /tmp/index.cjs:/app/dist/index.cjs:ro` against a scratch directory plus a settings file built from OpenBao, and the output names the reason directly. The settings file takes the same keys as 4.3 (`couchDB_URI`, `couchDB_USER`, `couchDB_PASSWORD`, `couchDB_DBNAME`, `passphrase`, `usePathObfuscation`, `pathNormalizationVersion`, `handleFilenameCaseSensitive`), with `couchDB_URI` pointed at a port-forward of the CouchDB service:
 
 ```text
 [DBG] {"status":"failed","error":{},"recoveryHint":{"reason":"node-locked"}}
 ```
 
-`node-locked` and `node-cleaned` come from the lock (7.1); `id-derivation-mismatch` means the ID derivation inputs differ from the ones the vault was created with (`handleFilenameCaseSensitive`, `usePathObfuscation`, `pathNormalizationVersion`). Copy those from a device that already syncs instead of choosing them; 4.3 lists which Vault key feeds each one.
+`node-locked` and `node-cleaned` come from the lock (7.1); `id-derivation-mismatch` means the ID derivation inputs differ from the ones the vault was created with (`handleFilenameCaseSensitive`, `usePathObfuscation`, `pathNormalizationVersion`). Copy those from a device that already syncs instead of choosing them; 4.3 lists which OpenBao key feeds each one.
 
 ## 8. Public endpoint (read, write to `0. Inbox/` only)
 

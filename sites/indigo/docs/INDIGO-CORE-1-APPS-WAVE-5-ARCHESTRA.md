@@ -1,16 +1,16 @@
 # Wave 5 - Archestra Setup & Action Plan
 
-This document outlines the setup steps required to initialize Vault roles, policies, and secrets for [Archestra](https://archestra.ai/) enterprise Model Context Protocol (MCP) and LLM management platform.
+This document outlines the setup steps required to initialize OpenBao roles, policies, and secrets for [Archestra](https://archestra.ai/) enterprise Model Context Protocol (MCP) and LLM management platform.
 
 We assume you've followed the steps at [`dal-indigo-core-1` Apps - Wave 5](INDIGO-CORE-1-APPS-WAVE-5.md) and [`DB Management`](INDIGO-APPS-DB-MGMT.md).
 
 ---
 
-## 1. Vault Roles and Policies Setup
+## 1. OpenBao Roles and Policies Setup
 
 Log into your `vault` CLI environment.
 
-### Step 1.1: Create Vault AWS IAM Role for CNPG Database Backups
+### Step 1.1: Create OpenBao AWS IAM Role for CNPG Database Backups
 Replace `<iam_vended_permissions.id>` with the IAM policy ARN from your network repository:
 
 ```bash
@@ -23,7 +23,7 @@ vault write aws/roles/archestra-db-backup \
     iam_tags="role=postgres"
 ```
 
-### Step 1.2: Create Vault Workload Reader Policy & Kubernetes Auth Role
+### Step 1.2: Create OpenBao Workload Reader Policy & Kubernetes Auth Role
 Run the following to grant the `archestra-sa` ServiceAccount in the `archestra` namespace access to S3 dynamic credentials and application secrets:
 
 ```bash
@@ -46,9 +46,9 @@ vault write auth/kubernetes/role/workload-reader-archestra-secrets \
 
 ---
 
-## 2. Store Application Secrets in Vault
+## 2. Store Application Secrets in OpenBao
 
-Using the Vault CLI (or Web UI at `site/data/wave-5/archestra/config`), store the authentication secrets and initial admin password:
+Using the OpenBao CLI (or Web UI at `site/data/wave-5/archestra/config`), store the authentication secrets and initial admin password:
 
 ```bash
 vault kv put site/wave-5/archestra/config \
@@ -65,7 +65,7 @@ vault kv put site/wave-5/archestra/config \
 
 ## 3. Sync & Deploy via ArgoCD
 
-Once the Vault configuration is in place:
+Once the OpenBao configuration is in place:
 
 ```bash
 # Sync wave-5 parent app to discover archestra child application
@@ -94,7 +94,7 @@ kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n archestra exec archestra-d
 
 ### Step 4.2: Access Web UI
 Navigate to [https://archestra.indigo.dalmura.cloud/](https://archestra.indigo.dalmura.cloud/) in your browser.
-* Sign in using email `admin@example.com` and the `admin_password` configured in Vault.
+* Sign in using email `admin@example.com` and the `admin_password` configured in OpenBao.
 * Navigate to settings to confirm the database and platform status are healthy.
 
 ### Step 4.3: Verify Routing

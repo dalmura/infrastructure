@@ -172,7 +172,7 @@ ensure_kubernetes_auth() {
     run "$CLI" auth enable kubernetes
   fi
   # disable_iss_validation is deliberately not sent: OpenBao 2.7 defaults it to
-  # true for new mounts, matching the live Vault. See bootstrap.yaml.
+  # true for new mounts, matching the old Vault. See bootstrap.yaml.
   run "$CLI" write auth/kubernetes/config kubernetes_host="$host"
 }
 

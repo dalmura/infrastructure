@@ -1,6 +1,6 @@
 # Wave 5 - Hermes Agent Setup & Action Plan
 
-This document outlines the setup steps required to initialize Authentik OIDC, Vault roles, policies, and secrets for [Hermes Agent](https://github.com/NousResearch/hermes-agent), routed through the in-cluster [Archestra](INDIGO-CORE-1-APPS-WAVE-5-ARCHESTRA.md) LLM gateway and reachable via Slack Socket Mode and the private gateway-served Webapp (`https://hermes.indigo.dalmura.cloud`).
+This document outlines the setup steps required to initialize Authentik OIDC, OpenBao roles, policies, and secrets for [Hermes Agent](https://github.com/NousResearch/hermes-agent), routed through the in-cluster [Archestra](INDIGO-CORE-1-APPS-WAVE-5-ARCHESTRA.md) LLM gateway and reachable via Slack Socket Mode and the private gateway-served Webapp (`https://hermes.indigo.dalmura.cloud`).
 
 We assume you've followed the steps at [`dal-indigo-core-1` Apps - Wave 5](INDIGO-CORE-1-APPS-WAVE-5.md), [`Application Authentication`](INDIGO-APPS-AUTH.md), and [`Archestra Setup`](INDIGO-CORE-1-APPS-WAVE-5-ARCHESTRA.md).
 
@@ -25,7 +25,7 @@ Navigate to **Applications** => **Providers** => **Create**:
   ```
 * **Scopes**: Ensure `openid`, `email`, `profile`, and `offline_access` are selected. Authentik (2024.2+) only issues a refresh token when the client requests `offline_access` **and** the provider includes the `offline_access` scope mapping; without both, the Webapp has no refresh token and sends users back through login every time the access token expires (Authentik's default is 5 minutes).
 * **Subject mode**: `Based on the User's hashed ID` (default)
-* Note down the generated **Client ID** and **Client Secret** (the secret is shown once; store it in Vault in [Step 3](#3-store-application-secrets-in-vault)).
+* Note down the generated **Client ID** and **Client Secret** (the secret is shown once; store it in OpenBao in [Step 3](#3-store-application-secrets-in-openbao)).
 
 ### Step 1.2: Create Application & Bind Group
 Navigate to **Applications** => **Applications** => **Create**:
@@ -38,11 +38,11 @@ Navigate to **Applications** => **Applications** => **Create**:
 
 ---
 
-## 2. Vault Roles and Policies Setup
+## 2. OpenBao Roles and Policies Setup
 
 Log into your `vault` CLI environment.
 
-### Step 2.1: Create Vault Workload Reader Policy & Kubernetes Auth Role
+### Step 2.1: Create OpenBao Workload Reader Policy & Kubernetes Auth Role
 Run the following to grant the `hermes` ServiceAccount in the `hermes` namespace read access to `site/data/wave-5/hermes/*`, plus the Obsidian MCP token that Hermes needs for its `obsidian` MCP server:
 
 ```bash
@@ -66,11 +66,11 @@ vault write auth/kubernetes/role/workload-reader-hermes-secrets \
 
 ---
 
-## 3. Store Application Secrets in Vault
+## 3. Store Application Secrets in OpenBao
 
 Before storing secrets, create a **standard Virtual API Key** in Archestra (**Virtual Keys**) and map it to the provider key(s) Hermes needs. Hermes uses the OpenAI-compatible Unified Model API at `/v1/unified-model`, and the default model is `deepseek:deepseek-flash`, so at minimum map the **DeepSeek** provider key. The model ID must match an entry returned by `GET /v1/unified-model/models`.
 
-Using the Vault CLI (or Web UI at `site/data/wave-5/hermes/config`), store the Archestra virtual key, Authentik OIDC Client ID and Client Secret, GitHub token, Slack Socket Mode credentials, and the Home Assistant long-lived token:
+Using the OpenBao CLI (or Web UI at `site/data/wave-5/hermes/config`), store the Archestra virtual key, Authentik OIDC Client ID and Client Secret, GitHub token, Slack Socket Mode credentials, and the Home Assistant long-lived token:
 
 ```bash
 umask 077
@@ -105,7 +105,7 @@ vault kv put site/wave-5/hermes/config @"$tmp"
 ```
 
 > [!NOTE]
-> Every key listed under `externalSecret.data` in `values/hermes/values.yaml` must exist in its referenced Vault path or External Secrets Operator reports `SecretSyncedError`. `OBSIDIAN_MCP_TOKEN` is the exception in location only: it is read from `site/wave-5/obsidian-mcp/config` property `MCP_API_KEY`, not from `site/wave-5/hermes/config`. See [Obsidian MCP Setup](INDIGO-CORE-1-APPS-WAVE-5-OBSIDIAN-MCP.md).
+> Every key listed under `externalSecret.data` in `values/hermes/values.yaml` must exist in its referenced OpenBao path or External Secrets Operator reports `SecretSyncedError`. `OBSIDIAN_MCP_TOKEN` is the exception in location only: it is read from `site/wave-5/obsidian-mcp/config` property `MCP_API_KEY`, not from `site/wave-5/hermes/config`. See [Obsidian MCP Setup](INDIGO-CORE-1-APPS-WAVE-5-OBSIDIAN-MCP.md).
 
 ### Slack home channel
 
@@ -115,15 +115,15 @@ vault kv put site/wave-5/hermes/config @"$tmp"
 
 * Get the ID from the channel's details: right-click the channel → **View channel details** → scroll to the bottom → **Channel ID** (starts with `C` for public channels, `G` for private channels).
 * Invite the bot to that channel (`/invite @Hermes`); Hermes never joins channels automatically.
-* `SLACK_HOME_CHANNEL_NAME` is cosmetic and only used in prompts and logs. Both keys are declared under `externalSecret.data`, so both must exist in Vault; remove `SLACK_HOME_CHANNEL_NAME` from that list if you don't want to set it.
+* `SLACK_HOME_CHANNEL_NAME` is cosmetic and only used in prompts and logs. Both keys are declared under `externalSecret.data`, so both must exist in OpenBao; remove `SLACK_HOME_CHANNEL_NAME` from that list if you don't want to set it.
 * If `SLACK_HOME_CHANNEL` is set here, the onboarding prompt is suppressed and cron delivery works even when the gateway process restarts with a fresh database.
 
 ### Slack slash commands
 
-The Slack app declares every Hermes command in its app manifest. An app created manually ("From scratch") without the generated manifest has no `/hermes` command, so the `/hermes sethome` hint fails with "app did not respond" and the gateway logs `slack_bolt.AsyncApp: Unhandled request`. For this deployment, prefer setting `SLACK_HOME_CHANNEL` in Vault, which needs no slash command. To get the full command set, run `hermes slack manifest --agent-view --write` and paste the generated `~/.hermes/slack-manifest.json` into **Features → App Manifest**, then reinstall the app.
+The Slack app declares every Hermes command in its app manifest. An app created manually ("From scratch") without the generated manifest has no `/hermes` command, so the `/hermes sethome` hint fails with "app did not respond" and the gateway logs `slack_bolt.AsyncApp: Unhandled request`. For this deployment, prefer setting `SLACK_HOME_CHANNEL` in OpenBao, which needs no slash command. To get the full command set, run `hermes slack manifest --agent-view --write` and paste the generated `~/.hermes/slack-manifest.json` into **Features → App Manifest**, then reinstall the app.
 
 > [!NOTE]
-> A home channel set with `/hermes sethome` is written to `.env` on the `/opt/data` PVC, not to this repository. The `SLACK_HOME_CHANNEL` value injected from `hermes-env` takes precedence, so setting it in Vault during bootstrap avoids drift and survives a fresh volume.
+> A home channel set with `/hermes sethome` is written to `.env` on the `/opt/data` PVC, not to this repository. The `SLACK_HOME_CHANNEL` value injected from `hermes-env` takes precedence, so setting it in OpenBao during bootstrap avoids drift and survives a fresh volume.
 
 ### GitHub token
 
@@ -142,7 +142,7 @@ Notes:
 * `Metadata: Read-only` is mandatory on every fine-grained token and is included automatically.
 * Fine-grained tokens cannot fork arbitrary public repositories. `hermes skills publish --target github` forks the target, pushes a branch, then opens a PR, so it needs a **classic** token with `public_repo`, or a token whose account already has a fork.
 * A classic token with `repo`, `workflow`, and `read:org` covers every tier above but is not scoped to specific repositories. Prefer fine-grained.
-* **Expiration**: 90 days is a reasonable default; rotate it in Vault before it expires.
+* **Expiration**: 90 days is a reasonable default; rotate it in OpenBao before it expires.
 * If the repositories belong to an organisation, an org owner may need to approve the token, and SSO-enforced organisations require you to authorise the token for that org.
 * Hermes can also authenticate as a **GitHub App** (`GITHUB_APP_ID` + `GITHUB_APP_PRIVATE_KEY_PATH`) instead of a PAT; it mints a short-lived installation token per call. That avoids a long-lived user credential but needs an app created and installed on the org.
 
@@ -153,7 +153,7 @@ Notes:
 
 ## 4. Sync & Deploy via ArgoCD
 
-Once Authentik and Vault are configured:
+Once Authentik and OpenBao are configured:
 
 ```bash
 # Sync traefik-private and archestra so the new Cilium ingress/egress rules are active
@@ -272,7 +272,7 @@ config:
       skip_preflight: true
 ```
 
-* `OBSIDIAN_MCP_TOKEN` is injected from `hermes-env`; its value comes from `site/wave-5/obsidian-mcp/config` property `MCP_API_KEY`. Both applications must read the same Vault key, and both ExternalSecrets must be refreshed together when the token is rotated.
+* `OBSIDIAN_MCP_TOKEN` is injected from `hermes-env`; its value comes from `site/wave-5/obsidian-mcp/config` property `MCP_API_KEY`. Both applications must read the same OpenBao key, and both ExternalSecrets must be refreshed together when the token is rotated.
 * `trust: untrusted` makes every write-capable MCP tool call require approval through the standard approval surface, on top of `approvals.mode: manual`.
 * `skip_preflight: true` suppresses Hermes' fail-fast content-type probe, which a FastMCP endpoint fails on a bare `GET /mcp`.
 * Tools are not filtered here. Use `hermes mcp configure obsidian` after the first successful connection to pick a surface, then copy the resulting `tools.include` back into values.
@@ -325,7 +325,7 @@ kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n hermes \
   annotate externalsecret hermes-env force-sync="$(date +%s)" --overwrite
 ```
 
-`HASS_TOKEN` also has to reach the **house-manager profile's secret scope** described in [Step 7.3](#step-73-multiplexed-profiles-and-profile-secret-scope). The `seed-house-manager-hass` init container reads it from the same `hermes-env` Secret, so no extra Vault write is needed; verify it after the rollout:
+`HASS_TOKEN` also has to reach the **house-manager profile's secret scope** described in [Step 7.3](#step-73-multiplexed-profiles-and-profile-secret-scope). The `seed-house-manager-hass` init container reads it from the same `hermes-env` Secret, so no extra OpenBao write is needed; verify it after the rollout:
 
 ```bash
 kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n hermes exec deploy/hermes -- \
@@ -410,7 +410,7 @@ The UUID lives only in the Traefik file-provider config inside the `ha-mcp-dynam
 
 ### 8.1 Prerequisite: bearer token
 
-`HERMES_TASKS_TOKEN` is mcp-proxy's inbound bearer for this listener (clients send `Authorization: Bearer <token>`). Add it to Vault before syncing — every key under `externalSecret.data` must exist or ESO reports `SecretSyncedError`:
+`HERMES_TASKS_TOKEN` is mcp-proxy's inbound bearer for this listener (clients send `Authorization: Bearer <token>`). Add it to OpenBao before syncing — every key under `externalSecret.data` must exist or ESO reports `SecretSyncedError`:
 
 ```bash
 vault kv patch site/wave-5/hermes/config \
@@ -510,7 +510,7 @@ kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n hermes exec deploy/hermes 
 
 ### 8.7 Rotation
 
-* **Token:** update `HERMES_TASKS_TOKEN` in Vault, force-sync `hermes-env`, and update clients.
+* **Token:** update `HERMES_TASKS_TOKEN` in OpenBao, force-sync `hermes-env`, and update clients.
 * **UUID:** generate a new UUID, rebuild the `hermes-tasks` router/middleware in the dynamic config, re-seal it (bound to `traefik-public/ha-mcp-dynamic`), sync `traefik-public`, and update clients. Do not commit the plaintext YAML.
 * **Shim change:** edit `overlays/hermes/configmap-hermes-tasks.yaml` and sync `hermes`; the sidecar restarts with the new ConfigMap.
 
@@ -519,6 +519,6 @@ kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n hermes exec deploy/hermes 
 * **Storage & Backups**: `/opt/data` (`HERMES_HOME`) uses a `10Gi` `cluster-regular` Longhorn block volume, which is covered by the `daily-default-backup` recurring S3 job and protected with `Delete=false` / `helm.sh/resource-policy: keep`.
 * **Volume Ownership**: The chart's normal entrypoint chowns `/opt/data` to uid/gid `10000` as root before dropping privileges, but the non-root `podSecurityContext` here prevents that and `fsGroup` only changes the group. A fresh Longhorn volume therefore leaves the directory owned by `root:10000`, and Hermes rejects it with `gateway inaccessible: unsafe_control_path (/opt/data is owned by uid 0, expected uid 10000 ...)`. The `fix-data-ownership` init container runs as root and chowns the volume root before the agent starts. This is expected and safe; do not remove it while `podSecurityContext.runAsUser` is non-root.
 * **Single Replica Only**: Hermes uses SQLite in WAL mode under `/opt/data`; keep `replicaCount: 1` with `Recreate` strategy.
-* **Confidential OIDC Client**: The Authentik provider is `Confidential`; Hermes sends `HERMES_DASHBOARD_OIDC_CLIENT_SECRET` to the token endpoint while still using PKCE. To rotate the secret, generate a new one on the Authentik provider, update `site/data/wave-5/hermes/config` in Vault, then force an ExternalSecret refresh (`kubectl -n hermes annotate externalsecret hermes-env force-sync="$(date +%s)" --overwrite`) and let Reloader restart the Deployment.
+* **Confidential OIDC Client**: The Authentik provider is `Confidential`; Hermes sends `HERMES_DASHBOARD_OIDC_CLIENT_SECRET` to the token endpoint while still using PKCE. To rotate the secret, generate a new one on the Authentik provider, update `site/data/wave-5/hermes/config` in OpenBao, then force an ExternalSecret refresh (`kubectl -n hermes annotate externalsecret hermes-env force-sync="$(date +%s)" --overwrite`) and let Reloader restart the Deployment.
 * **Webapp Sessions**: Hermes stores the ID token in the `hermes_session_at` cookie (Max-Age = the provider's token TTL) and only sets the `hermes_session_rt` cookie when the provider returns a refresh token. Authentik requires `offline_access` to be both requested in `HERMES_DASHBOARD_OIDC_SCOPES` and enabled on the provider's scope mappings; without it every access-token expiry (Authentik default: 5 minutes) forces a fresh login. Diagnose from `/opt/data/logs/dashboard-auth.log` on the PVC (the Webapp reuses the dashboard auth plugin and log): after the first 5 minutes you should see `refresh_success` events, and no repeating `session_rejected` with `reason=no_cookie` (which means both cookies are absent, not merely expired). Adding the scope takes effect on the next rollout, but existing cookies carry no refresh token, so each user needs one fresh sign-in first.
 * **Secret Layout**: Every key rendered under `externalSecret.data` must exist in `site/wave-5/hermes/config`; the chart injects the whole `hermes-env` Secret via `envFrom`, so new keys take effect after refresh and restart. That Secret is **not** visible to profile turns — profile-scoped code reads only `<profile home>/.env` (see [Step 7.3](#step-73-multiplexed-profiles-and-profile-secret-scope)). Credentials a single profile needs are seeded into its `.env` (`seed-house-manager-hass` is the template); anything only one profile should hold must never go into `envFrom`, `extraEnv`, or a managed scope.

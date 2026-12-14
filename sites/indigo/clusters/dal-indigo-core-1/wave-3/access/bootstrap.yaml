@@ -14,7 +14,7 @@ kubernetesAuth:
   host: https://192.168.77.2:6443/
   defaultAudience: https://192.168.77.2:6443/
   # disable_iss_validation is intentionally not set. OpenBao 2.7 defaults it to
-  # true for new mounts, which matches the live Vault behaviour (there it was
+  # true for new mounts, which matches the old Vault behaviour (there it was
   # applied by hand and is not in any runbook). The flag itself is deprecated.
   # Revisit once the cluster's service-account issuer is understood (plan §11).
 
@@ -22,9 +22,9 @@ aws:
   path: aws
   region: us-east-1
   usernameTemplate: '{{ printf "dal-indigo-vault-%s-%s-%s" (printf "%s" (.DisplayName) | truncate 42) (unix_time) (random 20) | truncate 64 }}'
-  # No aws/config/lease: the live Vault has none either, so the 768h defaults apply.
+  # No aws/config/lease: the old Vault has none either, so the 768h defaults apply.
   # access_key / secret_key are read from BAO_AWS_ACCESS_KEY / BAO_AWS_SECRET_KEY
-  # at run time. They cannot be read back out of Vault; take them from
+  # at run time. They cannot be read back out of OpenBao; take them from
   # dalmura/network.
 
 oidc:
@@ -43,7 +43,7 @@ oidc:
     scopes: [openid, profile, email, entitlements]
 
 # Alias names must match the Authentik entitlements that populate the `roles`
-# claim. Policies are listed in the same order Vault reports them.
+# claim. Policies are listed in the same order OpenBao reports them.
 identityGroups:
   - { name: basic-user,    policies: [basic-user, default] }
   - { name: power-user,    policies: [basic-user, default, power-user] }

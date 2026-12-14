@@ -162,7 +162,7 @@ externalSecret:
         key: wave-5/hermes/config
         property: SLACK_HOME_CHANNEL_NAME
     # Bearer token for the Obsidian MCP server. The value is owned by the
-    # obsidian-mcp application, so the Hermes Vault policy also needs read on
+    # obsidian-mcp application, so the Hermes OpenBao policy also needs read on
     # site/data/wave-5/obsidian-mcp/config.
     - secretKey: OBSIDIAN_MCP_TOKEN
       remoteRef:
@@ -367,7 +367,7 @@ extraInitContainers:
   # profile turn resolves credentials only from its own <home>/.env — the pod
   # environment (`hermes-env` envFrom) never reaches get_secret() there. HASS_*
   # is wanted for the house-manager profile alone, so seed that profile's .env
-  # from the Vault-backed Secret on every start; Vault stays the source of truth
+  # from the OpenBao-backed Secret on every start; OpenBao stays the source of truth
   # and the other profiles (default, event-manager) keep no Home Assistant
   # credentials. Runs after fix-data-ownership so the volume is writable.
   - name: seed-house-manager-hass

@@ -5,7 +5,7 @@
 # https://git.erwanleboucher.dev/eleboucher/runner-k8s-plugin
 #
 # The runner UUID and runner token come from the `forgejo-runner-secrets` Secret
-# managed by External Secrets (Vault path `site/wave-5/forgejo-runner/config`).
+# managed by External Secrets (OpenBao path `site/wave-5/forgejo-runner/config`).
 # They are the UUID and Token shown by Forgejo when the runner is created under
 # Site administration -> Actions -> Runners -> Create new runner.
 
@@ -23,7 +23,7 @@ image:
 # The plugin image tag defaults to the chart appVersion (13.2.1).
 
 serviceAccount:
-  # Created in overlays/forgejo-runner/service-account.yaml so the Vault role
+  # Created in overlays/forgejo-runner/service-account.yaml so the OpenBao role
   # and the chart's RBAC both bind to the same account.
   create: false
   name: forgejo-runner-sa

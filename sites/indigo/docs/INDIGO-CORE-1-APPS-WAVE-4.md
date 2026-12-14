@@ -109,27 +109,27 @@ argocd app sync -l app.kubernetes.io/instance=wave-4
 ```
 
 ## Renovate Configuration
-By default the `ExternalSecret` and `SecretStore` resources will be broken until we deploy the correct Vault and ESO integration for Renovate.
+By default the `ExternalSecret` and `SecretStore` resources will be broken until we deploy the correct OpenBao and ESO integration for Renovate.
 
-We'll need to follow the steps in [INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md](INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md) specifically setting up the Vault config.
+We'll need to follow the steps in [INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md](INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md) specifically setting up the OpenBao config.
 
 Use the following context to substitute in:
 * Namespace: `renovate`
 * ServiceAccount: `renovate-sa`
 * Reader Role: `workload-reader-renovate`
-* Vault Secret Engine: `site`
-* Vault Secret Path: `site/data/wave-4/renovate/*`
+* OpenBao Secret Engine: `site`
+* OpenBao Secret Path: `site/data/wave-4/renovate/*`
 
 This should result in:
 ```
-# Create the Vault permissions policy
+# Create the OpenBao permissions policy
 vault policy write workload-reader-renovate -<<EOF
 path "site/data/wave-4/renovate/*" {
     capabilities = ["read", "list"]
 }
 EOF
 
-# Create the role that ESO will use to access Vault
+# Create the role that ESO will use to access OpenBao
 vault write auth/kubernetes/role/workload-reader-renovate \
    bound_service_account_names=renovate-sa \
    bound_service_account_namespaces=renovate \
@@ -153,27 +153,27 @@ For Docker Hub repos with more than 1000 tags, e.g. `n8nio/n8n` (~6000 tags) and
 The `RENOVATE_DOCKER_MAX_PAGES` env var (see `cronjob.yaml`) caps pagination at 10 pages (offset 900), which stays below the anonymous limit so timestamps are retained and the 7 day `minimumReleaseAge` is enforced. The durable fix would be to authenticate Renovate against Docker Hub via a `hostRules` entry, which lifts the anonymous offset cap.
 
 ## VMS Alert Manager Configuration
-By default the `ExternalSecret` and `SecretStore` resources will be broken until we deploy the correct Vault and ESO integration for Alert Manager.
+By default the `ExternalSecret` and `SecretStore` resources will be broken until we deploy the correct OpenBao and ESO integration for Alert Manager.
 
-We'll need to follow the steps in [INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md](INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md) specifically setting up the Vault config.
+We'll need to follow the steps in [INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md](INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md) specifically setting up the OpenBao config.
 
 Use the following context to substitute in:
 * Namespace: `victoria-metrics`
 * ServiceAccount: `victoria-metrics-alert-sa`
 * Reader Role: `workload-reader-vma`
-* Vault Secret Engine: `site`
-* Vault Secret Path: `site/data/wave-4/victoria-metrics-alert/*`
+* OpenBao Secret Engine: `site`
+* OpenBao Secret Path: `site/data/wave-4/victoria-metrics-alert/*`
 
 This should result in:
 ```
-# Create the Vault permissions policy
+# Create the OpenBao permissions policy
 vault policy write workload-reader-vma -<<EOF
 path "site/data/wave-4/victoria-metrics-alert/*" {
     capabilities = ["read", "list"]
 }
 EOF
 
-# Create the role that ESO will use to access Vault
+# Create the role that ESO will use to access OpenBao
 vault write auth/kubernetes/role/workload-reader-vma \
    bound_service_account_names=victoria-metrics-alert-sa \
    bound_service_account_namespaces=victoria-metrics \

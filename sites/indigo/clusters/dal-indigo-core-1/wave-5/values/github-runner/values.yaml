@@ -1,9 +1,9 @@
 # GitHub Actions runner scale set managed by Actions Runner Controller (ARC).
 #
 # The GitHub App credentials come from the `github-runner-github-app` Secret
-# managed by External Secrets (Vault path
+# managed by External Secrets (OpenBao path
 # `site/wave-5/github-runner/github-app`). See the wave-5 docs for the GitHub
-# App setup and the Vault policy/role.
+# App setup and the OpenBao policy/role.
 #
 # `containerMode` is intentionally unset. Each job gets a fresh ephemeral
 # runner pod and the workflow steps run inside it, without Docker, a Docker

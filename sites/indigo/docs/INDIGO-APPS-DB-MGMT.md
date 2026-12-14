@@ -9,11 +9,11 @@ The current standard setup we have covers backup and restore and integration wit
 Before we create the cluster, we need the backup/restore configuration.
 
 This is defined as a set of k8s resources:
-1. `ServiceAccount` (to let us authenticate to Vault)
-2. `VaultDyanmicSecret` (to define how we talk to Vault)
-3. `ExternalSecret` (to hold the AWS Creds we get from Vault)
+1. `ServiceAccount` (to let us authenticate to OpenBao)
+2. `VaultDynamicSecret` (to define how we talk to OpenBao)
+3. `ExternalSecret` (to hold the AWS Creds we get from OpenBao)
 
-The setup for the inputs to `VaultDyanmicSecret` and `ExternalSecret` is documented in [INDIGO-CORE-1-APPS-WAVE-3-DYNAMIC-AWS-USERS.md](INDIGO-CORE-1-APPS-WAVE-3-DYNAMIC-AWS-USERS.md), review that and ensure you create the appropriate roles as required.
+The setup for the inputs to `VaultDynamicSecret` and `ExternalSecret` is documented in [INDIGO-CORE-1-APPS-WAVE-3-DYNAMIC-AWS-USERS.md](INDIGO-CORE-1-APPS-WAVE-3-DYNAMIC-AWS-USERS.md), review that and ensure you create the appropriate roles as required.
 
 Review [Forgejo](../clusters/dal-indigo-core-1/wave-5/overlays/forgejo/) as an example of the requires resources above.
 
@@ -80,7 +80,7 @@ Compare `FIRST_REC` against `RETENTION`. If `FIRST_REC` is significantly older t
 ##### Step 2: List Backups in S3
 Run `barman-cloud-backup-list` inside the cluster pod to check all backups stored in S3.
 
-For services using Vault Dynamic Secrets (e.g. `emojirades`, `forgejo`, `matrix`, `reactive-resume`, `tandoor`):
+For services using OpenBao Dynamic Secrets (e.g. `emojirades`, `forgejo`, `matrix`, `reactive-resume`, `tandoor`):
 ```bash
 NAMESPACE="emojirades"
 APP="emojirades"

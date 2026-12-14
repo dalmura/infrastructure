@@ -30,7 +30,7 @@ YOUR_REGISTRATION_TOKEN=$(openssl rand -base64 64)
 
 You can get the Enrollment Key from the [Crowdsec Website](https://app.crowdsec.net/security-engines?distribution=kubernetes) and clicking the 'Enroll command' and copying the key from the 'Kubernetes' tab.
 
-### Setup Vault Integration
+### Setup OpenBao Integration
 Open up [OpenBao](https://openbao.indigo.dalmura.cloud/) and create the following secrets:
 
 Shared bouncer secret at `site/wave-6/crowdsec/bouncer` with the following keys:
@@ -43,17 +43,17 @@ Crowdsec creds secret at `site/wave-6/crowdsec/secrets` with the following keys:
 * `enrollmentInstanceName`: `dal-indigo-core-1`
 * `enrollmentTags`: `dalmura indigo k8s`
 
-You need to allow the Crowdsec ServiceAccount to read these secrets. Execute the following in your Vault CLI:
+You need to allow the Crowdsec ServiceAccount to read these secrets. Execute the following in your OpenBao CLI:
 
 ```bash
-# Create the Vault permissions policy
+# Create the OpenBao permissions policy
 vault policy write workload-reader-crowdsec -<<EOF
 path "site/data/wave-6/crowdsec/*" {
     capabilities = ["read", "list"]
 }
 EOF
 
-# Create the role that ESO will use to access Vault
+# Create the role that ESO will use to access OpenBao
 vault write auth/kubernetes/role/workload-reader-crowdsec \
    bound_service_account_names=crowdsec \
    bound_service_account_namespaces=crowdsec \
@@ -76,7 +76,7 @@ Tailscale requires WebFinger to discover your Authentik OIDC issuer when using a
 *   Redirect URI: `https://login.tailscale.com/a/oauth_callback`
 *   Slug: `tailscale` (resulting in an issuer URL of `https://auth.indigo.dalmura.cloud/application/o/tailscale/`)
 
-#### Setup Vault Integration
+#### Setup OpenBao Integration
 Open up [OpenBao](https://openbao.indigo.dalmura.cloud/) and create the following secrets:
 
 WebFinger content at `site/wave-6/tailscale/webfinger` with a key `content`:
@@ -92,16 +92,16 @@ WebFinger content at `site/wave-6/tailscale/webfinger` with a key `content`:
 }
 ```
 
-You need to allow the Tailscale ServiceAccount to read these secrets. Execute the following in your Vault CLI:
+You need to allow the Tailscale ServiceAccount to read these secrets. Execute the following in your OpenBao CLI:
 ```bash
-# Create the Vault permissions policy
+# Create the OpenBao permissions policy
 vault policy write workload-reader-tailscale -<<EOF
 path "site/data/wave-6/tailscale/*" {
     capabilities = ["read", "list"]
 }
 EOF
 
-# Create the role that ESO will use to access Vault
+# Create the role that ESO will use to access OpenBao
 vault write auth/kubernetes/role/workload-reader-tailscale \
    bound_service_account_names=operator \
    bound_service_account_namespaces=tailscale \
@@ -146,7 +146,7 @@ Once you have a Tailscale account you can proceed with deploying the operator it
 Also create the following tags:
 * `k8s-indigo` (with `k8s-operator` as the owner)
 
-### Vault Settings
+### OpenBao Settings
 Operator credentials at `site/wave-6/tailscale/operator`:
 * `client_id`: `<YOUR_CLIENT_ID>`
 * `client_secret`: `<YOUR_CLIENT_SECRET>`

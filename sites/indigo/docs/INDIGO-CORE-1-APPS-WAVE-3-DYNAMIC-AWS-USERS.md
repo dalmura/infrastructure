@@ -46,7 +46,7 @@ The IAM Policy has resource/condition key templates that asserts that the S3 pat
 For example this could be `indigo/example-app/postgres/` from the below example. So ensure any configuration in the app itself for S3 path matches this configuration.
 
 
-Create the Vault AWS Role (aka IAM User Template):
+Create the OpenBao AWS Role (aka IAM User Template):
 ```bash
 vault write aws/roles/example-app-db-backup \
     credential_type=iam_user \
@@ -64,7 +64,7 @@ vault get aws/creds/example-app-db-backup
 
 The above assumes you're running as the root token user as we've not setup any permissions to use this role yet. Let's do that now.
 
-Create a Vault Permissions Role:
+Create an OpenBao Permissions Role:
 ```bash
 vault policy write workload-reader-example-app-db-backup -<<EOF
 # App specific credentials path
@@ -87,6 +87,6 @@ vault write auth/kubernetes/role/workload-reader-example-app-db-backup \
 
 The above assumes you already know the Namespace of your app along with the name of the Service Account created.
 
-Once created, [External Secrets Operator](INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md) will then use its permissions in Vault to vend new IAM Users and store the returned credentials in a secret.
+Once created, [External Secrets Operator](INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md) will then use its permissions in OpenBao to vend new IAM Users and store the returned credentials in a secret.
 
 Review the doco for this in [INDIGO-APPS-DB-MGMT.md](INDIGO-APPS-DB-MGMT.md) or review some examples in [Wave 5 Overlays](../clusters/dal-indigo-core-1/wave-5/overlays/).

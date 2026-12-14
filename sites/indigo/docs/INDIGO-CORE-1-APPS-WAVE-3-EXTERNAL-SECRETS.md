@@ -32,7 +32,7 @@ vault write auth/kubernetes/config \
 ```
 
 ### Configuration for 'Example App'
-This section covers when you are creating an example app that needs one or more k8s Secrets created that are synced with a Vault secret.
+This section covers when you are creating an example app that needs one or more k8s Secrets created that are synced with an OpenBao secret.
 
 The below will need to be copied and customised for each workload app in the following waves.
 
@@ -52,9 +52,9 @@ metadata:
 
 The below examples will reference this 'example-app-sa', but if your app already has a SA, substitute it instead.
 
-First we create a policy in Vault that defines the permissions the above 'example-app-sa' will have in Vault, aka, the secrets it will be allowed to read.
+First we create a policy in OpenBao that defines the permissions the above 'example-app-sa' will have in OpenBao, aka, the secrets it will be allowed to read.
 
-It's best to correctly namespace the secrets in Vault so each wave/app is separated out to avoid any collisions/confusion.
+It's best to correctly namespace the secrets in OpenBao so each wave/app is separated out to avoid any collisions/confusion.
 
 Currently the secret hierarchy is: `secret-container/wave-X/app-name/secret-name`
 
@@ -71,7 +71,7 @@ Broken down:
   * Eg `Frigate` => `frigate`, `Sealed Secrets` => `sealed-secrets`
 * `secret-name` is something contextual to the contents
 
-Firstly, we create a Policy and Role elements underneath the Kubernetes auth engine we enabled in Vault. This will allow our `example-app-sa` to authenticate to Vault and extract the required secrets. Our Policy and Role elements always start with `workload-reader-` then have the application name appended on. Eg. `workload-reader-example-app`
+Firstly, we create a Policy and Role elements underneath the Kubernetes auth engine we enabled in OpenBao. This will allow our `example-app-sa` to authenticate to OpenBao and extract the required secrets. Our Policy and Role elements always start with `workload-reader-` then have the application name appended on. Eg. `workload-reader-example-app`
 
 Creating the policy and role:
 ```

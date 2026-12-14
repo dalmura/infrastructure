@@ -24,14 +24,14 @@ We assume you've followed the steps at:
 ## Obtain AWS IAM Policy ARN
 You can get the required IAM Policy from the `dalmura/network` repo, the README.md contains the instructions how to get them.
 
-## Forgejo Vault Configuration
+## Forgejo OpenBao Configuration
 Forgejo's CNPG instance requires an AWS credentials in order to backup to S3 correctly.
 
-We need to integrate with Vault and ESO in order to vend this IAM User correctly.
+We need to integrate with OpenBao and ESO in order to vend this IAM User correctly.
 
-This requires two configurations be deployed into Vault:
+This requires two configurations be deployed into OpenBao:
 
-Create the Vault AWS Role (aka IAM User Template) for Forgejo:
+Create the OpenBao AWS Role (aka IAM User Template) for Forgejo:
 ```bash
 vault write aws/roles/forgejo-db-backup \
     credential_type=iam_user \
@@ -42,11 +42,11 @@ vault write aws/roles/forgejo-db-backup \
     iam_tags="role=postgres"
 ```
 
-Next we need to create the workload specific vault role to let the AWS Credentials be extracted from Vault by a Service Account within the Forgejo namespace.
+Next we need to create the workload specific vault role to let the AWS Credentials be extracted from OpenBao by a Service Account within the Forgejo namespace.
 
 See [`dal-indigo-core-1` Apps - Wave 3 - External Secrets](INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md) for more context on this.
 
-Create the Vault permission policy and k8s role:
+Create the OpenBao permission policy and k8s role:
 ```
 vault policy write workload-reader-forgejo-secrets -<<EOF
 # App specific credentials path
@@ -64,7 +64,7 @@ vault write auth/kubernetes/role/workload-reader-forgejo-secrets \
    ttl=31d
 ```
 
-The above 31d is required as the ttl here sets the lifetime of the IAM Users that are vended by Vault.
+The above 31d is required as the ttl here sets the lifetime of the IAM Users that are vended by OpenBao.
 
 We also need to configure a location to store the Forgejo Runner token details (to let the runners authenticate).
 
@@ -88,16 +88,16 @@ vault write auth/kubernetes/role/workload-reader-forgejo-runner-secrets \
 
 
 ## Plex Secrets
-Plex requires a `PLEX_CLAIM` environment variable that we need to securely pass into the Pod as a once-off activity. After that it's not required anymore. To avoid committing this into git and having someone else steal it for the few seconds it's visible but not used yet, we do it via a Vault secret.
+Plex requires a `PLEX_CLAIM` environment variable that we need to securely pass into the Pod as a once-off activity. After that it's not required anymore. To avoid committing this into git and having someone else steal it for the few seconds it's visible but not used yet, we do it via an OpenBao secret.
 
 Open up [OpenBao](https://openbao.indigo.dalmura.cloud/), sign in as a user with the `site-admins` or `hub-power-users`, as we'll be saving the config under the `site/` path in OpenBao.
 
 Create a secret under the `site` secret with the path `wave-5/plex/env` with the following keys:
 * `PLEX_CLAIM`, with the value from https://account.plex.tv/en/claim
 
-Note, this token expires after 5 minutes, if it does expire, repeat these steps creating a new version of the secret in Vault, and delete the Secret in the `plex` namespace to have it recreated from Vault.
+Note, this token expires after 5 minutes, if it does expire, repeat these steps creating a new version of the secret in OpenBao, and delete the Secret in the `plex` namespace to have it recreated from OpenBao.
 
-After these have been created we need to create the workload specific vault roles to let the secrets be extracted from Vault by a Service Account within the Plex namespace.
+After these have been created we need to create the workload specific vault roles to let the secrets be extracted from OpenBao by a Service Account within the Plex namespace.
 
 See [`dal-indigo-core-1` Apps - Wave 3 - External Secrets](INDIGO-CORE-1-APPS-WAVE-3-EXTERNAL-SECRETS.md) for more context on this.
 
@@ -123,7 +123,7 @@ We provision within [wave-5/overlays/plex/](sites/indigo/clusters/dal-indigo-cor
 * `SecretStore` to reference the above created role
 * `ExternalSecret` to reference the secret data to mount into the container
 
-The end result after deploying this will be a `plex-env` Secret managed by ESO that will refresh when it's modified within Vault.
+The end result after deploying this will be a `plex-env` Secret managed by ESO that will refresh when it's modified within OpenBao.
 
 ## Verifying apps
 
@@ -304,7 +304,7 @@ Within Authentik you can override Forgejo's "Launch URL" to be `https://forgejo.
 
 The chart runs `forgejo-runner daemon` with a fixed runner UUID and runner token. In Forgejo open `Site administration` => `Actions` => `Runners` => `Create new runner`, enter a name, and copy the **UUID** and **Token** shown on the setup page. The token is displayed only once.
 
-Store both in Vault at `site/wave-5/forgejo-runner/config`:
+Store both in OpenBao at `site/wave-5/forgejo-runner/config`:
 
 ```bash
 vault kv put site/wave-5/forgejo-runner/config \
@@ -314,14 +314,14 @@ vault kv put site/wave-5/forgejo-runner/config \
 
 External Secrets syncs `uuid` and `token` into the `forgejo-runner-secrets` Secret, which the chart mounts. The older registration-token / `.runner` flow is not required for this chart.
 
-To rotate the token, edit the runner in Forgejo, tick **Regenerate token**, save, and copy the new token; update `token` in Vault (the UUID stays the same). The ExternalSecret refreshes hourly by default; to apply a change immediately, annotate it to force a sync:
+To rotate the token, edit the runner in Forgejo, tick **Regenerate token**, save, and copy the new token; update `token` in OpenBao (the UUID stays the same). The ExternalSecret refreshes hourly by default; to apply a change immediately, annotate it to force a sync:
 
 ```bash
 kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n forgejo-runner \
    annotate externalsecret forgejo-runner-secrets force-sync="$(date +%s)" --overwrite
 ```
 
-If the runner logs `unregistered runner`, the `uuid` or `token` no longer matches Forgejo; regenerate the token or create a new runner and update Vault.
+If the runner logs `unregistered runner`, the `uuid` or `token` no longer matches Forgejo; regenerate the token or create a new runner and update OpenBao.
 
 ### Runner labels
 
@@ -379,7 +379,7 @@ Create a GitHub App in the `dalmura` organization:
 
 For a repository-scoped runner instead, set `githubConfigUrl` to `https://github.com/dalmura/<repo>` and use Repository permissions `Actions: Read-only`, `Administration: Read and write`, and `Metadata: Read-only`. That needs one scale set per repository. GitHub self-hosted runners cannot be scoped to a personal account; use an organization or one scale set per repository.
 
-### 2. Store the credentials in Vault
+### 2. Store the credentials in OpenBao
 
 Store the App credentials at `site/wave-5/github-runner/github-app`:
 
@@ -390,7 +390,7 @@ vault kv put site/wave-5/github-runner/github-app \
    github_app_private_key=@/path/to/private-key.pem
 ```
 
-Create the Vault policy and Kubernetes auth role:
+Create the OpenBao policy and Kubernetes auth role:
 
 ```bash
 vault policy write workload-reader-github-runner-secrets - <<EOF
@@ -409,7 +409,7 @@ vault write auth/kubernetes/role/workload-reader-github-runner-secrets \
 
 External Secrets syncs `github_app_id`, `github_app_installation_id`, and `github_app_private_key` into the `github-runner-github-app` Secret in `arc-runners`. The scale set references that Secret by name.
 
-To rotate the private key, generate a new key in the GitHub App settings, update Vault, and force a refresh:
+To rotate the private key, generate a new key in the GitHub App settings, update OpenBao, and force a refresh:
 
 ```bash
 kubectl --kubeconfig kubeconfigs/dal-indigo-core-1 -n arc-runners \
@@ -645,7 +645,7 @@ See dedicated setup guide: [INDIGO-CORE-1-APPS-WAVE-5-OBSIDIAN-MCP.md](INDIGO-CO
 
 The `obsidian-mcp` application mirrors the E2EE-protected LiveSync vault from CouchDB into a local volume with the LiveSync CLI, then serves it to Hermes over MCP. It does not read CouchDB directly, because the vault is encrypted end-to-end.
 
-Its secret lives at `site/wave-5/obsidian-mcp/config` and contains the CouchDB replication user (scoped to this vault's database only), the LiveSync E2EE settings, and the MCP bearer token. The Hermes Vault policy must also grant read on that path for `OBSIDIAN_MCP_TOKEN`:
+Its secret lives at `site/wave-5/obsidian-mcp/config` and contains the CouchDB replication user (scoped to this vault's database only), the LiveSync E2EE settings, and the MCP bearer token. The Hermes OpenBao policy must also grant read on that path for `OBSIDIAN_MCP_TOKEN`:
 
 ```
 path "site/data/wave-5/obsidian-mcp/config" {
@@ -657,9 +657,9 @@ path "site/data/wave-5/obsidian-mcp/config" {
 
 See dedicated setup guide: [INDIGO-CORE-1-APPS-WAVE-5-TANDOOR.md](INDIGO-CORE-1-APPS-WAVE-5-TANDOOR.md)
 
-### Vault Configuration
+### OpenBao Configuration
 
-1. Create the Vault AWS Role (AKA IAM User Template) for Tandoor CNPG backups:
+1. Create the OpenBao AWS Role (AKA IAM User Template) for Tandoor CNPG backups:
 ```bash
 vault write aws/roles/tandoor-db-backup \
     credential_type=iam_user \
@@ -670,7 +670,7 @@ vault write aws/roles/tandoor-db-backup \
     iam_tags="role=postgres"
 ```
 
-2. Create the Vault policy and Kubernetes auth role:
+2. Create the OpenBao policy and Kubernetes auth role:
 ```bash
 vault policy write workload-reader-tandoor-secrets -<<EOF
 path "aws/creds/tandoor-db-backup" {
@@ -689,7 +689,7 @@ vault write auth/kubernetes/role/workload-reader-tandoor-secrets \
    ttl=31d
 ```
 
-3. Create the application secret in Vault (`site/data/wave-5/tandoor/config`):
+3. Create the application secret in OpenBao (`site/data/wave-5/tandoor/config`):
    - `secret_key`: `<random_django_secret_key>`
    - `oidc_client_id`: `<authentik_client_id>`
    - `oidc_client_secret`: `<authentik_client_secret>`
@@ -710,9 +710,9 @@ Tandoor will be accessible privately via:
 
 See dedicated setup guide: [INDIGO-CORE-1-APPS-WAVE-5-REACTIVE-RESUME.md](INDIGO-CORE-1-APPS-WAVE-5-REACTIVE-RESUME.md)
 
-### Vault Configuration
+### OpenBao Configuration
 
-1. Create the Vault AWS Role (AKA IAM User Template) for Reactive Resume CNPG backups:
+1. Create the OpenBao AWS Role (AKA IAM User Template) for Reactive Resume CNPG backups:
 ```bash
 vault write aws/roles/reactive-resume-db-backup \
     credential_type=iam_user \
@@ -723,7 +723,7 @@ vault write aws/roles/reactive-resume-db-backup \
     iam_tags="role=postgres"
 ```
 
-2. Create the Vault policy and Kubernetes auth role:
+2. Create the OpenBao policy and Kubernetes auth role:
 ```bash
 vault policy write workload-reader-reactive-resume-secrets -<<EOF
 path "aws/creds/reactive-resume-db-backup" {
@@ -742,7 +742,7 @@ vault write auth/kubernetes/role/workload-reader-reactive-resume-secrets \
    ttl=31d
 ```
 
-3. Create the application secret in Vault (`site/data/wave-5/reactive-resume/config`):
+3. Create the application secret in OpenBao (`site/data/wave-5/reactive-resume/config`):
    - `auth_secret`: `<random_32byte_hex>`
    - `oidc_client_id`: `<authentik_client_id>`
    - `oidc_client_secret`: `<authentik_client_secret>`
@@ -763,9 +763,9 @@ Reactive Resume will be accessible privately via:
 
 See dedicated setup guide: [INDIGO-CORE-1-APPS-WAVE-5-MATRIX.md](INDIGO-CORE-1-APPS-WAVE-5-MATRIX.md)
 
-### Vault Configuration
+### OpenBao Configuration
 
-1. Create the Vault AWS Role (AKA IAM User Template) for Matrix Synapse CNPG backups:
+1. Create the OpenBao AWS Role (AKA IAM User Template) for Matrix Synapse CNPG backups:
 ```bash
 vault write aws/roles/matrix-db-backup \
     credential_type=iam_user \
@@ -776,7 +776,7 @@ vault write aws/roles/matrix-db-backup \
     iam_tags="role=postgres"
 ```
 
-2. Create the Vault policy and Kubernetes auth role:
+2. Create the OpenBao policy and Kubernetes auth role:
 ```bash
 vault policy write workload-reader-matrix-secrets -<<EOF
 path "aws/creds/matrix-db-backup" {
@@ -795,7 +795,7 @@ vault write auth/kubernetes/role/workload-reader-matrix-secrets \
    ttl=31d
 ```
 
-3. Create the application secret in Vault (`site/data/wave-5/matrix/config`):
+3. Create the application secret in OpenBao (`site/data/wave-5/matrix/config`):
    - `registration_shared_secret`: `<random_32byte_hex>`
    - `macaroon_secret_key`: `<random_32byte_hex>`
    - `form_secret`: `<random_32byte_hex>`
@@ -819,9 +819,9 @@ Matrix Synapse will be accessible publicly via:
 
 See dedicated setup guide: [INDIGO-CORE-1-APPS-WAVE-5-ARCHESTRA.md](INDIGO-CORE-1-APPS-WAVE-5-ARCHESTRA.md)
 
-### Vault Configuration
+### OpenBao Configuration
 
-1. Create the Vault AWS Role (AKA IAM User Template) for Archestra CNPG backups:
+1. Create the OpenBao AWS Role (AKA IAM User Template) for Archestra CNPG backups:
 ```bash
 vault write aws/roles/archestra-db-backup \
     credential_type=iam_user \
@@ -832,7 +832,7 @@ vault write aws/roles/archestra-db-backup \
     iam_tags="role=postgres"
 ```
 
-2. Create the Vault policy and Kubernetes auth role:
+2. Create the OpenBao policy and Kubernetes auth role:
 ```bash
 vault policy write workload-reader-archestra-secrets -<<EOF
 path "aws/creds/archestra-db-backup" {
@@ -851,7 +851,7 @@ vault write auth/kubernetes/role/workload-reader-archestra-secrets \
    ttl=31d
 ```
 
-3. Create the application secrets in Vault (`site/data/wave-5/archestra/config`):
+3. Create the application secrets in OpenBao (`site/data/wave-5/archestra/config`):
    - `auth_secret`: `<random_32byte_hex>`
    - `session_secret`: `<random_32byte_hex>`
    - `secrets_encryption_secret`: `<random_32byte_hex>`
@@ -873,9 +873,9 @@ Archestra will be accessible privately via:
 
 See dedicated setup guide: [INDIGO-CORE-1-APPS-WAVE-5-HERMES.md](INDIGO-CORE-1-APPS-WAVE-5-HERMES.md)
 
-### Vault Configuration
+### OpenBao Configuration
 
-1. Create the Vault policy and Kubernetes auth role:
+1. Create the OpenBao policy and Kubernetes auth role:
 ```bash
 vault policy write workload-reader-hermes-secrets -<<EOF
 path "site/data/wave-5/hermes/*" {
@@ -891,7 +891,7 @@ vault write auth/kubernetes/role/workload-reader-hermes-secrets \
    ttl=24h
 ```
 
-2. Create the application secrets in Vault (`site/data/wave-5/hermes/config`):
+2. Create the application secrets in OpenBao (`site/data/wave-5/hermes/config`):
    - `ARCHESTRA_API_KEY`: `<archestra_standard_virtual_api_key>` (mapped to the DeepSeek provider key for `deepseek:deepseek-flash`)
    - `GITHUB_TOKEN`: `<github_fine_grained_pat>` (Skills Hub, update checks, private repo clones)
    - `HERMES_DASHBOARD_OIDC_CLIENT_ID`: `<authentik_client_id>`

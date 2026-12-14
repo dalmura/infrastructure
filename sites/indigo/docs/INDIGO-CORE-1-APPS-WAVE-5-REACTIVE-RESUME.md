@@ -1,6 +1,6 @@
 # Wave 5 - Reactive Resume Setup & Action Plan
 
-This document outlines the setup steps required to initialize Vault roles, policies, and secrets for Reactive Resume with Authentik Native OIDC Integration.
+This document outlines the setup steps required to initialize OpenBao roles, policies, and secrets for Reactive Resume with Authentik Native OIDC Integration.
 
 We assume you've followed the steps at [`dal-indigo-core-1` Apps - Wave 5](INDIGO-CORE-1-APPS-WAVE-5.md) and [`Application Authentication`](INDIGO-APPS-AUTH.md).
 
@@ -35,11 +35,11 @@ Navigate to **Applications** => **Applications** => **Create**:
 
 ---
 
-## 2. Vault Roles and Policies Setup
+## 2. OpenBao Roles and Policies Setup
 
 Log into your `vault` CLI environment.
 
-### Step 2.1: Create Vault AWS IAM Role for CNPG Database Backups
+### Step 2.1: Create OpenBao AWS IAM Role for CNPG Database Backups
 Replace `<iam_vended_permissions.id>` with the IAM policy ARN from your network repository:
 
 ```bash
@@ -52,7 +52,7 @@ vault write aws/roles/reactive-resume-db-backup \
     iam_tags="role=postgres"
 ```
 
-### Step 2.2: Create Vault Workload Reader Policy & Kubernetes Auth Role
+### Step 2.2: Create OpenBao Workload Reader Policy & Kubernetes Auth Role
 Run the following to grant the `reactive-resume-sa` ServiceAccount in the `reactive-resume` namespace access to S3 dynamic credentials and application secrets:
 
 ```bash
@@ -75,9 +75,9 @@ vault write auth/kubernetes/role/workload-reader-reactive-resume-secrets \
 
 ---
 
-## 3. Store Application Secrets in Vault
+## 3. Store Application Secrets in OpenBao
 
-Using the Vault CLI (or Web UI at `site/data/wave-5/reactive-resume/config`), store the authentication secret and Authentik OIDC credentials:
+Using the OpenBao CLI (or Web UI at `site/data/wave-5/reactive-resume/config`), store the authentication secret and Authentik OIDC credentials:
 
 ```bash
 vault kv put site/wave-5/reactive-resume/config \
@@ -90,7 +90,7 @@ vault kv put site/wave-5/reactive-resume/config \
 
 ## 4. Sync & Deploy via ArgoCD
 
-Once the Authentik and Vault configurations are in place:
+Once the Authentik and OpenBao configurations are in place:
 
 ```bash
 # Sync wave-5 parent app
