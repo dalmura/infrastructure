@@ -1,8 +1,7 @@
 # Provision OpenBao for dal-indigo-core-1
 
 OpenBao replaced HashiCorp Vault on Indigo in December 2026. Every workload reads its secrets
-from OpenBao via External Secrets Operator (ESO); the old Vault instance is kept only as the
-soak rollback until it is deleted.
+from OpenBao via External Secrets Operator (ESO); the old Vault instance has been decommissioned.
 
 The platform configuration is code: `wave-3/access/bootstrap.yaml`,
 `wave-3/access/policies/*.hcl` and `wave-{4,5,6}/access/<app>.yaml`, applied with

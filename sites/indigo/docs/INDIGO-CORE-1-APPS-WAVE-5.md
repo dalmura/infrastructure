@@ -17,9 +17,9 @@ These are:
 We assume you've followed the steps at:
 * [`dal-indigo-core-1` Apps - Wave 3](INDIGO-CORE-1-APPS-WAVE-3.md) and have all the precursors up and running
 * `argocd` is logged in
-* `vault` is logged in (see [dynamic user docs](INDIGO-CORE-1-APPS-WAVE-3-DYNAMIC-AWS-USERS.md) if not)
+* `bao` (or `vault`) is logged in (see [dynamic user docs](INDIGO-CORE-1-APPS-WAVE-3-DYNAMIC-AWS-USERS.md) if not)
 * Traefik's Ingress Controller is working and you can access ArgoCD/Longhorn/etc UI's
-* Vault is operational
+* OpenBao is operational
 
 ## Obtain AWS IAM Policy ARN
 You can get the required IAM Policy from the `dalmura/network` repo, the README.md contains the instructions how to get them.
@@ -90,7 +90,7 @@ vault write auth/kubernetes/role/workload-reader-forgejo-runner-secrets \
 ## Plex Secrets
 Plex requires a `PLEX_CLAIM` environment variable that we need to securely pass into the Pod as a once-off activity. After that it's not required anymore. To avoid committing this into git and having someone else steal it for the few seconds it's visible but not used yet, we do it via a Vault secret.
 
-Open up [Vault](https://vault.indigo.dalmura.cloud/), sign in as as user with the `site-admins` or `hub-power-users`, as we'll be saving the config under the `site/` path in Vault.
+Open up [OpenBao](https://openbao.indigo.dalmura.cloud/), sign in as a user with the `site-admins` or `hub-power-users`, as we'll be saving the config under the `site/` path in OpenBao.
 
 Create a secret under the `site` secret with the path `wave-5/plex/env` with the following keys:
 * `PLEX_CLAIM`, with the value from https://account.plex.tv/en/claim

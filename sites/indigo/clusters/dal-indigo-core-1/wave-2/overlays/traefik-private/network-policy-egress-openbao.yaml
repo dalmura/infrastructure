@@ -1,19 +1,14 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: traefik-private-egress-vault
+  name: traefik-private-egress-openbao
   namespace: traefik-private
 spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: traefik
   egress:
-    # Vault and OpenBao are both reachable during the migration; the Vault
-    # target is removed when the old instance is decommissioned.
     - toEndpoints:
-        - matchLabels:
-            io.kubernetes.pod.namespace: vault
-            app.kubernetes.io/name: vault
         - matchLabels:
             io.kubernetes.pod.namespace: openbao
             app.kubernetes.io/name: openbao

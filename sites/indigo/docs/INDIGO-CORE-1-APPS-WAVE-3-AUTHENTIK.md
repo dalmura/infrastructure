@@ -168,5 +168,5 @@ return not is_allowed
 Before logging out, test the authentication flow in an Incognito tab from both LAN and public internet to verify access is granted or denied as expected.
 
 ## Finally
-You can now proceed with setting up Vault: [`dal-indigo-core-1` Apps - Wave 3 - Vault Configuration](INDIGO-CORE-1-APPS-WAVE-3-VAULT.md)
+You can now proceed with setting up OpenBao: [`dal-indigo-core-1` Apps - Wave 3 - OpenBao](INDIGO-CORE-1-APPS-WAVE-3-OPENBAO.md)
 

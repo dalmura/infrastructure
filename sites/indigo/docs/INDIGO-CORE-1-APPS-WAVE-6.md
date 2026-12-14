@@ -6,7 +6,7 @@ These are:
 
 We assume you've followed the steps at:
 * [`dal-indigo-core-1` Apps - Wave 5](INDIGO-CORE-1-APPS-WAVE-5.md) and have a few applications you want to expose via Tailscale
-* `vault` is logged in (see [dynamic user docs](INDIGO-CORE-1-APPS-WAVE-3-DYNAMIC-AWS-USERS.md) if not)
+* `bao` (or `vault`) is logged in (see [dynamic user docs](INDIGO-CORE-1-APPS-WAVE-3-DYNAMIC-AWS-USERS.md) if not)
 
 ## Crowdsec Setup
 
@@ -31,7 +31,7 @@ YOUR_REGISTRATION_TOKEN=$(openssl rand -base64 64)
 You can get the Enrollment Key from the [Crowdsec Website](https://app.crowdsec.net/security-engines?distribution=kubernetes) and clicking the 'Enroll command' and copying the key from the 'Kubernetes' tab.
 
 ### Setup Vault Integration
-Open up [Vault](https://vault.indigo.dalmura.cloud/) and create the following secrets:
+Open up [OpenBao](https://openbao.indigo.dalmura.cloud/) and create the following secrets:
 
 Shared bouncer secret at `site/wave-6/crowdsec/bouncer` with the following keys:
 * `key`: `<YOUR_BOUNCER_KEY>`
@@ -77,7 +77,7 @@ Tailscale requires WebFinger to discover your Authentik OIDC issuer when using a
 *   Slug: `tailscale` (resulting in an issuer URL of `https://auth.indigo.dalmura.cloud/application/o/tailscale/`)
 
 #### Setup Vault Integration
-Open up [Vault](https://vault.indigo.dalmura.cloud/) and create the following secrets:
+Open up [OpenBao](https://openbao.indigo.dalmura.cloud/) and create the following secrets:
 
 WebFinger content at `site/wave-6/tailscale/webfinger` with a key `content`:
 ```json

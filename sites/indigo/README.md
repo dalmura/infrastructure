@@ -65,10 +65,10 @@ Omni now supports a [self hosted non-production deployment](https://docs.siderol
    * [Authentik](https://goauthentik.io/)
       * OIDC Identity Provider
       * w/CNPG PostgreSQL DB
-   * [Hashicorp Vault](https://developer.hashicorp.com/vault#what-is-vault)
+   * [OpenBao](https://openbao.org/)
       * Cluster Secrets Management
    * [External Secrets Operator](https://external-secrets.io/latest/)
-      * Syncronise Vault secrets with k8s secrets
+      * Synchronise OpenBao secrets with k8s secrets
    * [Eclipse Mosquitto MQTT](https://mosquitto.org/)
       * MQTT Broker
 * ArgoCD - Wave 4
@@ -139,7 +139,7 @@ Follow this list in order:
 * [`dal-indigo-core-1` Apps - Wave 2](docs/INDIGO-CORE-1-APPS-WAVE-2.md)
 * [`dal-indigo-core-1` Apps - Wave 3](docs/INDIGO-CORE-1-APPS-WAVE-3.md)
    * [`dal-indigo-core-1` Apps - Wave 3 - Authentik](docs/INDIGO-CORE-1-APPS-WAVE-3-AUTHENTIK.md)
-   * [`dal-indigo-core-1` Apps - Wave 3 - Vault](docs/INDIGO-CORE-1-APPS-WAVE-3-VAULT.md)
+   * [`dal-indigo-core-1` Apps - Wave 3 - OpenBao](docs/INDIGO-CORE-1-APPS-WAVE-3-OPENBAO.md)
    * [`dal-indigo-core-1` Apps - Wave 3 - Dynamic AWS Users](docs/INDIGO-CORE-1-APPS-WAVE-3-DYNAMIC-AWS-USERS.md)
 * [`dal-indigo-core-1` Apps - Wave 4](docs/INDIGO-CORE-1-APPS-WAVE-4.md)
    * [`dal-indigo-core-1` Observability](docs/INDIGO-OBSERVABILITY.md)

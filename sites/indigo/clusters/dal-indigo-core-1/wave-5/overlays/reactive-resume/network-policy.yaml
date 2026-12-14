@@ -31,12 +31,8 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
-    # Allow connections to Vault and OpenBao. Both targets stay until Vault is
-    # decommissioned (see sites/indigo/TODO.md).
+    # Allow connections to OpenBao.
     - toEndpoints:
-        - matchLabels:
-            io.kubernetes.pod.namespace: vault
-            app.kubernetes.io/name: vault
         - matchLabels:
             io.kubernetes.pod.namespace: openbao
             app.kubernetes.io/name: openbao

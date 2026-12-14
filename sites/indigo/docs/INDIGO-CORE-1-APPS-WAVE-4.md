@@ -9,7 +9,7 @@ These are:
 
 We assume you've followed the steps at:
 * [`dal-indigo-core-1` Apps - Wave 3](INDIGO-CORE-1-APPS-WAVE-3.md) and have all the precursors up and running
-* `argocd` and `vault` are logged in
+* `argocd` is logged in
 
 ## Renovate Secret
 Renovate requires a 'config.js' secret to be created to confirm the initial configuration that contains github tokens/etc.
@@ -20,7 +20,7 @@ Go to [Github Tokens](https://github.com/settings/tokens):
 * Ensure there is 'No expiration' set on the token
 * Note down the token value, you cannot see it again
 
-Open up [Vault](https://vault.indigo.dalmura.cloud/), sign in as as user with the `site-admins` or `hub-power-users`, as we'll be saving the config under the `site/` path in Vault.
+Open up [OpenBao](https://openbao.indigo.dalmura.cloud/), sign in as a user with the `site-admins` or `hub-power-users`, as we'll be saving the config under the `site/` path in OpenBao.
 
 Create a secret under the `site` secret with the path `wave-4/renovate/config` with the following `config.js` key.
 
@@ -43,7 +43,7 @@ Alert Manager requires a Slack Webhook URL to post notifications to.
 
 Go to Slack and create a Webhook.
 
-Open up [Vault](https://vault.indigo.dalmura.cloud/), sign in as as user with the `site-admins` or `hub-power-users`, as we'll be saving the config under the `site/` path in Vault.
+Open up [OpenBao](https://openbao.indigo.dalmura.cloud/), sign in as a user with the `site-admins` or `hub-power-users`, as we'll be saving the config under the `site/` path in OpenBao.
 
 Create a secret under the `site` secret with the path `wave-4/victoria-metrics-alert/slack-config` with the following `webhook.txt` key.
 
@@ -199,7 +199,7 @@ The 04:30 AM AEST schedule is deliberately selected to avoid conflicting with cl
 ### Safeguards
 * **Rate Limits**: `maxNoOfPodsToEvictPerNode: 1` and `maxNoOfPodsToEvictPerNamespace: 1` ensure that at most 1 pod is evicted per node/namespace during a run, preventing simultaneous service failovers.
 * **PVC Pod Rebalancing**: PVC pods (such as CNPG Postgres databases) are permitted to be evicted so that they do not remain bunched up on a single worker node following Talos upgrades.
-* **Excluded Namespaces**: System-critical namespaces (`kube-system`, `longhorn-system`, `vault`, `cilium-secrets`) are explicitly excluded from all eviction strategies.
+* **Excluded Namespaces**: System-critical namespaces (`kube-system`, `longhorn-system`, `openbao`, `cilium-secrets`) are explicitly excluded from all eviction strategies.
 * **Balancing Strategies**: `RemoveDuplicates`, `RemovePodsViolatingTopologySpreadConstraint`, and `LowNodeUtilization`.
 
 ### Checking Descheduler Runs
