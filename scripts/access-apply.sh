@@ -15,8 +15,8 @@
 #   BAO_AWS_ACCESS_KEY / BAO_AWS_SECRET_KEY     aws/config/root credentials
 #   BAO_OIDC_CLIENT_ID / BAO_OIDC_CLIENT_SECRET Authentik OpenBao provider
 #
-# Auth for the CLI itself: BAO_TOKEN (or VAULT_TOKEN), else the CLI's default
-# token file. Run against the published host after Phase 4, for example:
+# Auth for the CLI itself: BAO_TOKEN (or VAULT_TOKEN), else ~/.vault-token.
+# Run against the published host after Phase 4, for example:
 #   BAO_ADDR=https://openbao.indigo.dalmura.cloud BAO_TOKEN=... \
 #     scripts/access-apply.sh config --dry-run
 #
@@ -84,9 +84,9 @@ if [ -n "${BAO_TOKEN:-}" ]; then
   export VAULT_TOKEN="$BAO_TOKEN"
 elif [ -n "${VAULT_TOKEN:-}" ]; then
   export BAO_TOKEN="$VAULT_TOKEN"
-elif [ -s "$HOME/.openbao-token" ]; then
+elif [ -s "$HOME/.vault-token" ]; then
   export BAO_TOKEN VAULT_TOKEN
-  BAO_TOKEN="$(cat "$HOME/.openbao-token")"
+  BAO_TOKEN="$(cat "$HOME/.vault-token")"
   VAULT_TOKEN="$BAO_TOKEN"
 fi
 

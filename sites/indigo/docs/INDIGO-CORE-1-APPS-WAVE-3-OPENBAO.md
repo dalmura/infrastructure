@@ -59,7 +59,7 @@ separately.
 
 ```bash
 # one-time token for the CLI; the script reads this file
-umask 077 && printf '%s' '<root token>' > ~/.openbao-token
+umask 077 && printf '%s' '<root token>' > ~/.vault-token
 
 # apply bootstrap.yaml then every wave-*/access/*.yaml in wave order
 scripts/access-apply.sh config --dry-run     # review the commands
@@ -305,8 +305,8 @@ successful upload is not a successful restore.
   expires with its lease (~32 days). Expect roughly two users per role in AWS; revoke the
   older lease when tidying. `lease revoke` is asynchronous ("operations queued").
 * **`vault login`/`bao login` writes `~/.vault-token`.** An OpenBao OIDC login silently
-  overwrites a Vault root token stored there. Keep OpenBao in `~/.openbao-token` (the script
-  reads it) and anything else elsewhere.
+  overwrites a root token stored there. `access-apply.sh` reads `~/.vault-token`; keep the
+  root token in the password manager or pass `BAO_TOKEN` during interactive logins.
 * **The snapshot cadence follows the pod, not the backup** (see Backups).
 * **`plugin_download_behavior = "fail"`** means OpenBao will not start if `ghcr.io` is
   unreachable. The plugin (~25 MB) is re-fetched into an `emptyDir` on every pod start. Switch
