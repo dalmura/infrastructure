@@ -19,7 +19,7 @@ server:
   image:
     registry: "quay.io"
     repository: "openbao/openbao"
-    tag: "2.7.3"
+    tag: "2.7.4"
 
   # The Vault StatefulSet never rolled onto its chart-default image because its
   # chart uses OnDelete. OpenBao should apply image and config changes on sync.
@@ -60,7 +60,7 @@ server:
   # 14 snapshots are kept on-volume (~3.5 days of history). Full rationale: §4.6.
   extraContainers:
     - name: raft-snapshot
-      image: "quay.io/openbao/openbao:2.7.3"
+      image: "quay.io/openbao/openbao:2.7.4"
       command: ["/bin/sh", "-ec"]
       args:
         - |
