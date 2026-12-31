@@ -32,7 +32,7 @@ spec:
                 name: photoprism-config
             - secretRef:
                 name: photoprism-credentials
-          image: photoprism/photoprism:261029
+          image: photoprism/photoprism:261223
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 5
