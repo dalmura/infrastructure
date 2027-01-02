@@ -209,7 +209,7 @@ spec:
             - name: tmp
               mountPath: /tmp
         - name: mcp
-          image: ghcr.io/ykoellmann/obsidian-mcp:2.1.2
+          image: ghcr.io/ykoellmann/obsidian-mcp:2.2.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
@@ -317,7 +317,7 @@ spec:
         # Separate read/write instance for the public endpoint
         # Writes are scoped to `0. Inbox/` only
         - name: mcp-rw
-          image: ghcr.io/ykoellmann/obsidian-mcp:2.1.2
+          image: ghcr.io/ykoellmann/obsidian-mcp:2.2.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8001
