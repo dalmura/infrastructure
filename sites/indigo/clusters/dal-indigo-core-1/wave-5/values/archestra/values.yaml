@@ -90,3 +90,4 @@ archestra:
     SSL_CERT_FILE: "/etc/ssl/certs/archestra-db-ca.crt"
     ARCHESTRA_HTTP_KEEP_ALIVE_TIMEOUT_MS: "300000"
     ARCHESTRA_AUTH_ADDITIONAL_TRUSTED_ORIGINS: "https://auth.indigo.dalmura.cloud"
+    ARCHESTRA_LOGS_CONTENT_MODE: "metadata_only"
