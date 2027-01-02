@@ -173,7 +173,7 @@
         "docker"
       ],
       "matchPackageNames": [
-        "europe-west1-docker.pkg.dev/friendly-path-465518-r6/archestra-public/helm-charts/archestra-platform"
+        "ghcr.io/archestra-ai/helm-charts/archestra-platform"
       ],
       "versioning": "semver",
       "ignoreUnstable": false

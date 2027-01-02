@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: europe-west1-docker.pkg.dev/friendly-path-465518-r6/archestra-public/helm-charts
+    - repoURL: ghcr.io/archestra-ai/helm-charts
       chart: archestra-platform
       targetRevision: 1.6.0-rc.15
       helm:
